@@ -21,7 +21,8 @@ const EFFECTS={
   place:[[67,.07],[72,.08],[76,.12]], drop:[[67,.07],[72,.08],[76,.12]],
   inspect:[[79,.09],[84,.13]], photo:[[84,.025],[79,.035]],
   success:[[72,.1],[76,.1],[79,.1],[84,.25]], reward:[[67,.1],[72,.1],[76,.1],[79,.1],[84,.32]],
-  error:[[60,.13],[62,.17]], retry:[[60,.13],[62,.17]], bump:[[60,.13],[62,.17]],
+  // Wrong answer: a soft step down (C4 then A-flat 3), never a rising chime.
+  error:[[60,.15],[56,.3]], retry:[[60,.15],[56,.3]], bump:[[60,.15],[56,.3]],
   bell:[[84,.5],[91,.9]], wind:[[96,.03]],
   // Original gentle clockwork tick and forest footstep; no sampled recording required.
   time:[[79,.035],[72,.05],[84,.10]], step:[[43,.035],[48,.045]],
@@ -48,8 +49,8 @@ const SEQUENCES={
 // -27.5 LUFS short-term at the default volume; the small tap ticks stay peak-matched as the Kenney set ships them.
 const LEVELS={'map-swing':2.7,'map-hit-light':2.4,'map-hit-heavy':4,'map-exit':1.7,'map-bump':2.8,'map-appear':2,'map-victory':1.9,
  'card-whoosh':2.5,'card-reveal':1.8,'card-epic':1.4,'card-slot':2,'card-complete':1.6,
- 'stage-open':2,'stage-twinkle':1.6,error:.8,retry:.8,bump:.8,bell:1.25,step:.45};
-const SAMPLES={click:'assets/audio/click.wav',select:'assets/audio/select.wav',place:'assets/audio/place.wav',inspect:'assets/audio/inspect.wav',photo:'assets/audio/photo.wav',success:'assets/audio/success.wav',reward:'assets/audio/reward.wav',error:'assets/audio/error.wav',time:'assets/audio/time.wav',step:'assets/audio/step.wav',bell:'assets/audio/bell.wav',wind:'assets/audio/wind.wav',
+ 'stage-open':2,'stage-twinkle':1.6,bell:1.25,step:.45};
+const SAMPLES={click:'assets/audio/click.wav',select:'assets/audio/select.wav',place:'assets/audio/place.wav',inspect:'assets/audio/inspect.wav',photo:'assets/audio/photo.wav',success:'assets/audio/success.wav',reward:'assets/audio/reward.wav',error:'assets/audio/wrong-soft.wav',time:'assets/audio/time.wav',step:'assets/audio/step.wav',bell:'assets/audio/bell.wav',wind:'assets/audio/wind.wav',
  'map-swing':'assets/audio/sfx/map-swing.mp3','map-hit-light':'assets/audio/sfx/map-hit-light.mp3','map-hit-heavy':'assets/audio/sfx/map-hit-heavy.mp3','map-exit':'assets/audio/sfx/map-exit.mp3','map-bump':'assets/audio/sfx/map-bump.mp3','map-appear':'assets/audio/sfx/map-appear.mp3','map-victory':'assets/audio/sfx/map-victory.mp3',
  'card-whoosh':'assets/audio/sfx/card-whoosh.mp3','card-reveal':'assets/audio/sfx/card-reveal.mp3','card-epic':'assets/audio/sfx/card-epic.mp3','card-slot':'assets/audio/sfx/card-slot.mp3','card-complete':'assets/audio/sfx/card-complete.mp3',
  'stage-open':'assets/audio/sfx/stage-open.mp3','stage-twinkle':'assets/audio/sfx/stage-twinkle.mp3'};
@@ -152,7 +153,7 @@ export function setMusicScene(scene){const next=scene==='room'?'room':'map';if(n
 function visibilityChanged(){
   if(!context)return;
   if(hidden()){stopMusic();stopEffects();void context.suspend().catch(()=>{});}
-  else if(!paused())void context.resume().then(syncMusic).catch(()=>{});
+  else void context.resume().then(syncMusic).catch(()=>{});
 }
 
 /** Call from a real pointer/keyboard gesture. Repeated calls reuse one context. */
@@ -197,8 +198,9 @@ function scheduleSfx(kind,start,rate=1,nodes=uiNodes){
 }
 const resumeIfFree=()=>{if(!paused()&&context&&!hidden())void context.resume().then(syncMusic).catch(()=>{});};
 /** Pause both recordings and effects while a film or concept video plays. Returns the release for this hold only. */
+// The context keeps running: films and their dub play through it (setMediaVolume), and paused() already stops music and effects.
 export function pauseAudio(reason='video'){
-  const hold={reason};pauseHolds.add(hold);stopMusic();stopEffects();if(context)void context.suspend().catch(()=>{});
+  const hold={reason};pauseHolds.add(hold);stopMusic();stopEffects();
   return ()=>{if(pauseHolds.delete(hold))resumeIfFree();};
 }
 /** Drop every pause hold: the dialog that owned the films has closed. Voice ducks keep their own releases. */
@@ -207,6 +209,20 @@ export function resumeAudio(){pauseHolds.clear();resumeIfFree();}
 export function duckMusic(reason='voice'){
   const hold={reason};duckHolds.add(hold);syncMusic();
   return ()=>{if(duckHolds.delete(hold))syncMusic();};
+}
+// iPad Safari ignores HTMLMediaElement.volume, so voices and films set their level on a GainNode in the shared context.
+// Each element is connected once; without a running context, or for media from another origin, element.volume is used.
+const mediaGains=new WeakMap();
+const sameOrigin=el=>{try{const base=globalThis.location?.href,urls=[el.currentSrc||el.src,...[...(el.querySelectorAll?.('source')||[])].map(source=>source.src)].filter(Boolean);return !!base&&urls.length>0&&urls.every(url=>new URL(url,base).origin===new URL(base).origin);}catch{return false;}};
+/** Set a voice or film level (0-1), ramped over about 0.2 s once routed. Returns 'gain' or 'volume' (the path used). */
+export function setMediaVolume(el,value){
+ const level=unit(value,0);let route=mediaGains.get(el);
+ if(route&&route.owner!==context){el.volume=level;return 'volume';}
+ if(!route&&context?.state==='running'&&typeof context.createMediaElementSource==='function'&&sameOrigin(el)){
+  try{const source=context.createMediaElementSource(el),gain=context.createGain();gain.gain.value=level;source.connect(gain);gain.connect(context.destination);mediaGains.set(el,route={owner:context,gain});el.volume=1;return 'gain';}catch{}
+ }
+ if(!route){el.volume=level;return 'volume';}
+ el.volume=1;route.gain.gain.setTargetAtTime(level,context.currentTime,.06);return 'gain';
 }
 /** Read-only snapshot for tests and QA probes. */
 export function audioState(){return {theme:musicTheme,scene:musicScene,endingTail:endingTail(),effects:{ui:uiNodes.size,step:stepNodes.size,combat:combatCues.reduce((sum,cue)=>sum+cue.size,0)},pauses:[...pauseHolds].map(hold=>hold.reason),ducks:[...duckHolds].map(hold=>hold.reason),level:musicLevel(),gain:musicGain?.gain.value??null,effectsGain:effectsGain?.gain.value??null,context:context?.state??null};}

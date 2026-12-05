@@ -1,5 +1,6 @@
 // ElevenLabs voice lines (2026-11-18, docs/VOICE-FILL-20261118.json): exact on-screen text -> assets/audio/<file>.mp3.
 // Narration and Jihoon = ElevenLabs "taemin" (same voice as the friends dialogue); map villain = ElevenLabs "Man Bo". Text not in this table stays silent.
+import {setMediaVolume} from './game-audio.js';
 export const VOICE_LINES={
  "멈춘 시간을 이어 줄 탐험가를 기다리고 있어.":"jihoon-intro-card",
  "숲의 생명 시계가 멈췄어. 나비의 모습도, 씨앗의 시간도 기록에서 떨어져 나갔어. 네가 관찰하고 실험한 기록으로 다섯 장소를 이어 줘. 첫 숲을 도우면 시간 손잡이를 받아. 씨앗이 자라는 시간을 직접 돌려 볼 수 있어. 끝에는 네 발견을 담은 이야기와 탐험 기록증을 가져갈 수 있어. 도토가 길을 도와줄 거야.":"jihoon-opening",
@@ -80,7 +81,7 @@ export function speakTexts(texts,{hold=true,onEnd=()=>{}}={}){
  const fail=audio=>{if(player===audio){stopVoice();onEnd();}};
  const next=()=>{
   const src=queue.shift();if(!src){stopVoice();onEnd();return;}
-  const audio=player=new Audio(src);audio.volume=.7;
+  const audio=player=new Audio(src);setMediaVolume(audio,.7);
   audio.onended=()=>{if(player===audio)next();};audio.onerror=()=>fail(audio);
   try{void audio.play()?.catch(()=>fail(audio));}catch{fail(audio);}
  };

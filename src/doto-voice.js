@@ -1,6 +1,7 @@
 // Doto's spoken hints. Split out of game-app.js (E2); the behaviour is unchanged.
 // Doto speaks with ElevenLabs "Deok su" (2026-11-18, docs/VOICE-FILL-20261118.json). After the first discovery hints,
 // Doto also reads the quoted observation memo shown on the panel.
+import {setMediaVolume} from './game-audio.js';
 const DOTO_MEMO={'discovery-0-0':'memo-0','discovery-0-1':'memo-1'};
 export function createDotoVoice({bubble,voiceOn,reduced,blocked,villainSpeaking,duckMusic}){
  let player=null,wait=null,duck=null;
@@ -20,7 +21,7 @@ export function createDotoVoice({bubble,voiceOn,reduced,blocked,villainSpeaking,
   // A villain line that has already started finishes first; Doto waits for it (at most 2 s) instead of talking over it.
   if(villainSpeaking()&&Date.now()-since<2000){wait=setTimeout(()=>speak(key,then,since),150);return;}
   const line=player=new Audio(key.startsWith('memo-')?`assets/audio/doto-memo-el/${key}.mp3`:`assets/audio/doto-hints-el/${key}.mp3`);
-  line.volume=.7;duck=duckMusic('guide');
+  setMediaVolume(line,.7);duck=duckMusic('guide');
   line.onplaying=()=>{if(player===line)setMotion(true);};
   line.onpause=line.onwaiting=()=>{if(player===line)setMotion(false);};
   const done=()=>{if(player===line)stop();};

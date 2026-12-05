@@ -1,5 +1,6 @@
 import {ART,esc} from './game-metadata.js';
 import {speakTexts,stopVoice} from './voice-lines.js';
+import {setMediaVolume} from './game-audio.js';
 
 // Full-screen story films keep dialogue and score on the native video clock. Captions are burned into
 // the films (docs/film-captions-20261118); the DOM caption is a screen-reader copy and the visible fallback.
@@ -53,11 +54,10 @@ export function openCinema({id,dialog,modal,reduced=false,detail='',onFinish=()=
  const stage=modal.querySelector('.cinema-stage'),video=stage.querySelector('video'),caption=stage.querySelector('.cinema-caption'),bar=stage.querySelector('.cinema-progress span'),playButton=stage.querySelector('[data-cinema-play]');
  const controller=new AbortController(),opts={signal:controller.signal};
  const releaseMusic=holdMusic();
- video.muted=volume<=0;
- video.volume=Math.min(1,Math.max(0,volume));
+ const level=Math.min(1,Math.max(0,volume));video.muted=level<=0;
  // Final film 3.4–7.6 s: the Jihoon line is re-voiced with ElevenLabs taemin over the same music bed
  // (assets/audio/jihoon-film-seed-mix-lv.mp3, +3 dB over the original so it matches the film's own narration). The film's own track is muted only inside that window, so the two never overlap.
- const DUB=[3.4,7.6],dub=id==='final'&&volume>0&&typeof Audio!=='undefined'?Object.assign(new Audio('assets/audio/jihoon-film-seed-mix-lv.mp3'),{preload:'auto',volume:video.volume}):null;let dubFrame=0;
+ const DUB=[3.4,7.6],dub=id==='final'&&volume>0&&typeof Audio!=='undefined'?Object.assign(new Audio('assets/audio/jihoon-film-seed-mix-lv.mp3'),{preload:'auto'}):null;if(dub)setMediaVolume(dub,level);let dubFrame=0;
  const syncDub=()=>{if(!dub)return;cancelAnimationFrame(dubFrame);const t=video.currentTime||0,inside=!closed&&!video.paused&&!video.ended&&t>=DUB[0]&&t<DUB[1];
   if(inside){if(dub.paused){dub.currentTime=t-DUB[0];void dub.play().catch(()=>{});}video.muted=true;}else{if(!dub.paused)dub.pause();video.muted=false;}
   if(!closed&&!video.paused)dubFrame=requestAnimationFrame(syncDub);};
@@ -88,7 +88,7 @@ export function openCinema({id,dialog,modal,reduced=false,detail='',onFinish=()=
  const cleanup=()=>{if(closed)return;closed=true;clearTimeout(timeout);controller.abort();cancelAnimationFrame(dubFrame);dub?.pause();stopVoice();video.pause();video.removeAttribute('src');video.load();releaseMusic();};
  // A close queued by the previous dialog can arrive after the film has reopened the modal; only a real close ends it.
  modal.addEventListener('close',()=>{if(!modal.open)cleanup();},opts);modal.addEventListener('modal-dismiss',cleanup,opts);
- video.src=`assets/video/${id}.mp4`;video.load();
+ video.src=`assets/video/${id}.mp4`;video.load();setMediaVolume(video,level);
  if(reduced)playButton.hidden=false;else play();
  tick();
  return cleanup;

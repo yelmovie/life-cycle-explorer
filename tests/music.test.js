@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {initAudio,updateAudio,setMusicTheme,setMusicScene,pauseAudio,resumeAudio,duckMusic,audioState,dispose,playSfx,MUSIC_TRACKS} from '../src/game-audio.js';
+import {initAudio,updateAudio,setMusicTheme,setMusicScene,pauseAudio,resumeAudio,duckMusic,audioState,dispose,playSfx,setMediaVolume,MUSIC_TRACKS} from '../src/game-audio.js';
 import {createDialogs} from '../src/field-dialogs.js';
 import {initialField} from '../src/field-model.js';
 
@@ -183,4 +183,23 @@ test('활동 방에서는 배경음을 0.88배로 줄이고 지도로 돌아오�
   const voice=-13.4+20*Math.log10(.7);for(const file of [-16.3,-15.9]){const open=voice-(file+20*Math.log10(L(.2)*.88)),ducked=open-20*Math.log10(.8);assert.ok(open>=6&&open<=8&&ducked>=8&&ducked<=10,`${open} ${ducked}`);}
   setMusicScene('title');near(music.value,L(.2));assert.equal(audioState().scene,'map');
  }finally{e.restore();}
+});
+
+test('대사와 영상 크기는 공용 컨텍스트의 GainNode로 조절하고(iPad는 volume을 무시), 영상 중에도 컨텍스트는 멈추지 않는다',async()=>{
+ const e=environment(),location=globalThis.location;globalThis.location={href:'https://life.test/'};try{
+  const early=new Audio();early.src='assets/audio/a.mp3';assert.equal(setMediaVolume(early,.7),'volume');assert.equal(early.volume,.7);
+  await initAudio({bgm:true,sfx:true,volume:.2});await flush();const context=e.contexts[0];let sources=0;
+  const create=context.createMediaElementSource.bind(context);context.createMediaElementSource=el=>{sources++;return create(el);};
+  const line=new Audio();line.src='assets/audio/b.mp3';
+  assert.equal(setMediaVolume(line,.7),'gain');assert.equal(line.volume,1);const gain=context.gains.at(-1).gain;near(gain.value,.7);
+  assert.equal(setMediaVolume(line,.35),'gain');near(gain.value,.35);assert.equal(sources,1);
+  const remote=new Audio();remote.src='https://cdn.example.com/c.mp3';assert.equal(setMediaVolume(remote,.5),'volume');assert.equal(remote.volume,.5);assert.equal(sources,1);
+  const film=pauseAudio('cinema');assert.equal(context.state,'running');film();
+ }finally{if(location===undefined)delete globalThis.location;else globalThis.location=location;e.restore();}
+});
+
+test('오답음은 부드럽게 내려가는 새 파일이고 대체 합성음도 내려간다',async()=>{
+ const source=await readFile(new URL('../src/game-audio.js',import.meta.url),'utf8');
+ assert.match(source,/error:'assets\/audio\/wrong-soft\.wav'/);
+ const [first,second]=source.match(/error:\[\[(\d+),[^\]]*\],\[(\d+),/).slice(1).map(Number);assert.ok(second<first);
 });
