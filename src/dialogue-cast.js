@@ -7,12 +7,12 @@ export const dialogueCast = [
       {
         "label": "인사",
         "text": "안녕, 나는 지훈이야! 숲의 생명 시계가 멈췄어. 네가 남긴 관찰 기록으로 다섯 장소의 시간을 이어 줄래?",
-        "src": "/assets/audio/npc-dialogue/jihoon-hello.mp3"
+        "src": "/assets/audio/npc-dialogue/jihoon-hello-lv.mp3"
       },
       {
         "label": "탐구 단서",
         "text": "먼저 나비의 숲에 가 보자. 돋보기로 알부터 어른벌레까지 생김새가 어떻게 달라지는지 찾아봐!",
-        "src": "/assets/audio/npc-dialogue/jihoon-clue.mp3"
+        "src": "/assets/audio/npc-dialogue/jihoon-clue-lv.mp3"
       }
     ]
   },
@@ -24,12 +24,12 @@ export const dialogueCast = [
       {
         "label": "인사",
         "text": "반가워! 나는 잎새야. 작은 씨앗이 싹을 틔우는 모습을 너랑 함께 보고 싶어.",
-        "src": "/assets/audio/npc-dialogue/ipsae-hello.mp3"
+        "src": "/assets/audio/npc-dialogue/ipsae-hello-lv.mp3"
       },
       {
         "label": "탐구 단서",
         "text": "씨앗에 필요한 게 뭘까? 한 번에 조건 하나만 바꿔 보고, 어느 화분에서 먼저 싹이 트는지 살펴봐.",
-        "src": "/assets/audio/npc-dialogue/ipsae-clue.mp3"
+        "src": "/assets/audio/npc-dialogue/ipsae-clue-lv.mp3"
       }
     ]
   },

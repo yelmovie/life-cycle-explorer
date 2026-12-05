@@ -119,5 +119,31 @@
   "dotoCharacterEdit": {
     "method": "Existing Korean takes revoiced with pitch and formant editing, then loudness matched. No dialogue text changed.",
     "validation": "Korean Whisper transcription compared with the script; Earshot checked volume and clipping."
+  },
+  "levelMatched20261205": {
+    "note": "Copies with -lv suffix: the original takes raised by plain gain (no other processing) so every friends-dialogue line sits within 2 LU of the Doto lines (-13.3 LUFS). Originals are kept unchanged.",
+    "measuredWith": "earshot measure (LUFS, true peak), no human listening review",
+    "files": {
+      "jihoon-hello-lv.mp3": {
+        "gainDb": 1.9,
+        "lufs": -14.7,
+        "truePeakDbtp": -2.2
+      },
+      "jihoon-clue-lv.mp3": {
+        "gainDb": 2.1,
+        "lufs": -13.9,
+        "truePeakDbtp": -2.0
+      },
+      "ipsae-hello-lv.mp3": {
+        "gainDb": 2.3,
+        "lufs": -14.2,
+        "truePeakDbtp": -1.9
+      },
+      "ipsae-clue-lv.mp3": {
+        "gainDb": 2.2,
+        "lufs": -14.1,
+        "truePeakDbtp": -1.9
+      }
+    }
   }
 }

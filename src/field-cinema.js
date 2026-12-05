@@ -56,8 +56,8 @@ export function openCinema({id,dialog,modal,reduced=false,detail='',onFinish=()=
  video.muted=volume<=0;
  video.volume=Math.min(1,Math.max(0,volume));
  // Final film 3.4–7.6 s: the Jihoon line is re-voiced with ElevenLabs taemin over the same music bed
- // (assets/audio/jihoon-film-seed-mix.mp3). The film's own track is muted only inside that window, so the two never overlap.
- const DUB=[3.4,7.6],dub=id==='final'&&volume>0&&typeof Audio!=='undefined'?Object.assign(new Audio('assets/audio/jihoon-film-seed-mix.mp3'),{preload:'auto',volume:video.volume}):null;let dubFrame=0;
+ // (assets/audio/jihoon-film-seed-mix-lv.mp3, +3 dB over the original so it matches the film's own narration). The film's own track is muted only inside that window, so the two never overlap.
+ const DUB=[3.4,7.6],dub=id==='final'&&volume>0&&typeof Audio!=='undefined'?Object.assign(new Audio('assets/audio/jihoon-film-seed-mix-lv.mp3'),{preload:'auto',volume:video.volume}):null;let dubFrame=0;
  const syncDub=()=>{if(!dub)return;cancelAnimationFrame(dubFrame);const t=video.currentTime||0,inside=!closed&&!video.paused&&!video.ended&&t>=DUB[0]&&t<DUB[1];
   if(inside){if(dub.paused){dub.currentTime=t-DUB[0];void dub.play().catch(()=>{});}video.muted=true;}else{if(!dub.paused)dub.pause();video.muted=false;}
   if(!closed&&!video.paused)dubFrame=requestAnimationFrame(syncDub);};

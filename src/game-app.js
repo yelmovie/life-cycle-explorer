@@ -199,7 +199,7 @@ function openFieldView({retryAssets=false}={}){
   fieldRecovery('탐험 도구를 불러오지 못했어요. 저장된 탐구 기록은 그대로예요.',{retry:true,direct:mode()==='map'});
  });
 }
-function render(){rememberTeacherPreview();const m=mode(),room=m==='room';saveBadge();if(m!=='map')clearEncounters();app.dataset.view=m;$('title-screen').hidden=m!=='title';for(const id of ['objective','guide','next','controls'])$(id).hidden=m==='title';$('scene-title').textContent='';$('map-doors').hidden=m!=='map';$('focus-targets').hidden=!room;
+function render(){rememberTeacherPreview();const m=mode(),room=m==='room';audio.setMusicScene(m);saveBadge();if(m!=='map')clearEncounters();app.dataset.view=m;$('title-screen').hidden=m!=='title';for(const id of ['objective','guide','next','controls'])$(id).hidden=m==='title';$('scene-title').textContent='';$('map-doors').hidden=m!=='map';$('focus-targets').hidden=!room;
  $('title-screen').querySelector('[data-action=continue]').hidden=!canResumeRoom()&&!s.field.completed.length;$('title-screen').querySelector('[data-action=title-restart]').hidden=s.field.completed.length<5;
  if(room){const info=roomUI(s,ui),progress=stageProgress(s.field.active,info.phase,!!previewOriginal);$('scene-title').innerHTML=esc((previewOriginal?'교사 시연 · ':'')+FIELD_CHAPTERS[s.field.active].title)+`<span class="progress-rail" aria-label="${progress.label}, ${Math.min(progress.index+1,progress.total)} / ${progress.total}">${progress.html}</span><span>${progress.label}</span>`;$('objective').textContent=info.objective;$('controls').innerHTML=`<div class="field-menu">${info.controls}${info.phase==='ready'?btn('(선택) 개념 영상','concept'):''}</div>`+`<div class="time-tools">${rangeControl(s.field)}${timeStops(s.field)}</div>`;$('next').textContent=previewOriginal?(progress.nextPhase?'다음 활동으로 건너뛰기':s.field.active<4?'다음 구역 시연':'시연 마치고 지도'):info.next;$('next').hidden=!previewOriginal&&['hint','observation-done'].includes(info.nextAction);}
  if(m==='map'){
@@ -349,7 +349,8 @@ function concept(chapter=s.field.active,finish=false,returnToList=false){mediaCl
 // Both films carry their own score (intro: main theme, final: ending theme), so the game music pauses instead of doubling it.
 // Their soundtracks also carry the narration (and the Jihoon dub), so with the voice switch off the film plays muted,
 // no dub starts, and the game music keeps playing as usual.
-const cinemaAudio=()=>s.audio.voice?{volume:s.audio.bgm||s.audio.sfx?Math.min(1,s.audio.volume*3.5):0,holdMusic:()=>audio.pauseAudio('cinema')}:{volume:0,holdMusic:()=>()=>{}};
+// The default slider (.2) plays the film at full volume: its narration then sits within 1 LU of the .7 voice lines (earshot, 2026-12-05).
+const cinemaAudio=()=>s.audio.voice?{volume:s.audio.bgm||s.audio.sfx?Math.min(1,s.audio.volume*5):0,holdMusic:()=>audio.pauseAudio('cinema')}:{volume:0,holdMusic:()=>()=>{}};
 function intro(){mediaCleanup=openCinema({id:'intro',dialog,modal,...cinemaAudio(),reduced:reducedMotion(s.settings),onFinish:()=>dialogs.opening()});}
 function finale(f=s.field){if(f.completed.length<5)return;mediaCleanup=openCinema({id:'final',dialog,modal,...cinemaAudio(),reduced:reducedMotion(s.settings),detail:`관찰·실험 기록 ${fieldRecords(f).length}개로 다섯 장소의 시간을 다시 이었어.`,onFinish:()=>dialogs.ending(f)});}
 // Teacher preview shows the ending and certificate built from example records; nothing is saved or awarded.

@@ -1,16 +1,19 @@
 // Local theme recordings and CC0 Kenney/OpenGameArt effects, with synthesized fallbacks.
-// voice: character lines, narration, villain lines and concept captions. sfxVolume multiplies every effects lane; 1 keeps
-// the level the effects have always had (SFX_GAIN).
+// voice: character lines, narration, villain lines and concept captions. sfxVolume multiplies every effects lane; 1 plays
+// the shared effects level (SFX_GAIN).
 export const DEFAULT_AUDIO = Object.freeze({bgm:true,sfx:true,voice:true,volume:.2,sfxVolume:1});
 export const MUSIC_TRACKS=Object.freeze({main:{src:'assets/audio/music/main-theme.mp3',loop:true},ending:{src:'assets/audio/music/ending-theme.mp3',loop:false}});
-const SFX_GAIN=.16;
+// .36 since 2026-12-05: with the music raised to the standard, cues at the old .16 no longer rose above it (earshot mix
+// renders: +0 dB at .16, +2.5 to +3.7 dB at .36). Footsteps keep their agreed .16 through LEVELS.step.
+const SFX_GAIN=.36;
 const unit=(value,fallback)=>{const v=Number(value??fallback);return Number.isFinite(v)?Math.max(0,Math.min(1,v)):fallback;};
-// Music and voice files are level-matched (about -16.5 LUFS). The default volume .2 puts the music at .21,
-// about 0.3 of the .7 voice lines; under a spoken line it drops to a quarter of that.
-const MUSIC_LEVEL=1.05,VOICE_DUCK=.25;
+// Measured with earshot (2026-12-05, docs/reviews/AUDIO-20261205.md): voice files -13.4 LUFS played at .7 (-16.5),
+// themes -16.3/-15.9 LUFS. The music follows the square root of the slider, so the default .2 gives .45 and the music sits
+// 6.4-6.8 LU under a voice line; a spoken line lowers it to .8 of that (8.3-8.7 LU under), an activity room to .88 (7.5-7.9).
+const MUSIC_LEVEL=1,VOICE_DUCK=.8,ROOM_LEVEL=.88;
 // When the 173 s ending theme runs out while the finale or ending screen stays open, the main theme carries on at this share.
 // The ending theme fades in over FINALE_FADE seconds so the card-set jingle that leads into the map finale is never drowned out.
-const ENDING_TAIL=.45,FINALE_FADE=1.2;
+const ENDING_TAIL=.88,FINALE_FADE=1.2;
 const MELODY=[72,76,79,76,74,77,81,77,71,74,79,74,72,76,79,83,81,77,74,77,79,76,72,76,74,71,67,71,72,null,67,null];
 const BASS=[48,53,55,48,53,48,55,48];
 const EFFECTS={
@@ -41,9 +44,11 @@ const SEQUENCES={
 };
 // Per-role loudness on top of the shared effects gain (library files are not peak-matched to the Kenney set).
 // Library files sit near -18 to -25 LUFS; the Kenney UI set is near -10 LUFS. Bring combat roughly 3-6 dB under the UI cues.
-const LEVELS={'map-swing':2.7,'map-hit-light':2.4,'map-hit-heavy':4,'map-exit':1.7,'map-bump':2.8,'map-appear':1.3,'map-victory':1.9,
- 'card-whoosh':2.2,'card-reveal':1.8,'card-epic':1.8,'card-slot':2.4,'card-complete':1.9,
- 'stage-open':2,'stage-twinkle':1.6};
+// 2026-12-05 (earshot): every event cue (answer jingles, bell, strikes, cards, region opening) lands within about 2 LU of
+// -27.5 LUFS short-term at the default volume; the small tap ticks stay peak-matched as the Kenney set ships them.
+const LEVELS={'map-swing':2.7,'map-hit-light':2.4,'map-hit-heavy':4,'map-exit':1.7,'map-bump':2.8,'map-appear':2,'map-victory':1.9,
+ 'card-whoosh':2.5,'card-reveal':1.8,'card-epic':1.4,'card-slot':2,'card-complete':1.6,
+ 'stage-open':2,'stage-twinkle':1.6,error:.8,retry:.8,bump:.8,bell:1.25,step:.45};
 const SAMPLES={click:'assets/audio/click.wav',select:'assets/audio/select.wav',place:'assets/audio/place.wav',inspect:'assets/audio/inspect.wav',photo:'assets/audio/photo.wav',success:'assets/audio/success.wav',reward:'assets/audio/reward.wav',error:'assets/audio/error.wav',time:'assets/audio/time.wav',step:'assets/audio/step.wav',bell:'assets/audio/bell.wav',wind:'assets/audio/wind.wav',
  'map-swing':'assets/audio/sfx/map-swing.mp3','map-hit-light':'assets/audio/sfx/map-hit-light.mp3','map-hit-heavy':'assets/audio/sfx/map-hit-heavy.mp3','map-exit':'assets/audio/sfx/map-exit.mp3','map-bump':'assets/audio/sfx/map-bump.mp3','map-appear':'assets/audio/sfx/map-appear.mp3','map-victory':'assets/audio/sfx/map-victory.mp3',
  'card-whoosh':'assets/audio/sfx/card-whoosh.mp3','card-reveal':'assets/audio/sfx/card-reveal.mp3','card-epic':'assets/audio/sfx/card-epic.mp3','card-slot':'assets/audio/sfx/card-slot.mp3','card-complete':'assets/audio/sfx/card-complete.mp3',
@@ -60,8 +65,9 @@ let timer=null,nextNote=0,step=0,unavailable=false,installed=false;
 const pauseHolds=new Set(),duckHolds=new Set();
 const paused=()=>pauseHolds.size>0;
 let musicPlayer=null,playerSource=null,musicTheme='main',endingFinished=false,playPending=false,playEpoch=0,fadeIn=false;
+let musicScene='map';
 const endingTail=()=>musicTheme==='ending'&&endingFinished;
-const musicLevel=()=>Math.min(1,MUSIC_LEVEL*settings.volume)*(duckHolds.size?VOICE_DUCK:1)*(endingTail()?ENDING_TAIL:1);
+const musicLevel=()=>Math.min(1,MUSIC_LEVEL*Math.sqrt(settings.volume))*(duckHolds.size?VOICE_DUCK:1)*(endingTail()?ENDING_TAIL:1)*(musicScene==='room'?ROOM_LEVEL:1);
 const failedTracks=new Set();
 const effectsLevel=()=>settings.sfx?SFX_GAIN*settings.sfxVolume:0;
 // Effects run in three lanes. UI cues (click, answer, drop) cut only the previous UI cue; footsteps keep their own lane;
@@ -132,7 +138,7 @@ function syncMusic(){
     if(player.paused&&!playPending){const epoch=++playEpoch;playPending=true;Promise.resolve(player.play()).catch(error=>{if(epoch!==playEpoch||['NotAllowedError','AbortError'].includes(error.name))return;failedTracks.add(musicTheme);syncMusic();}).finally(()=>{if(epoch===playEpoch)playPending=false;});}
     return;
   }
-  player?.pause();musicGain.gain.setTargetAtTime(SFX_GAIN*.7*settings.volume*(duckHolds.size?VOICE_DUCK:1),context.currentTime,.06);
+  player?.pause();musicGain.gain.setTargetAtTime(.16*.7*settings.volume*(duckHolds.size?VOICE_DUCK:1),context.currentTime,.06);
   if(timer!==null)return;
   nextNote=context.currentTime+.05;scheduleMusic();timer=setInterval(scheduleMusic,120);
 }
@@ -141,6 +147,8 @@ export function setMusicTheme(theme){
  if(!Object.hasOwn(MUSIC_TRACKS,theme)||theme===musicTheme)return musicTheme;
  stopMusic();musicTheme=theme;endingFinished=false;fadeIn=theme==='ending';step=0;syncMusic();return musicTheme;
 }
+/** Map and title keep the full music level; an activity room lowers it a little (ramped like every level change). */
+export function setMusicScene(scene){const next=scene==='room'?'room':'map';if(next===musicScene)return;musicScene=next;syncMusic();}
 function visibilityChanged(){
   if(!context)return;
   if(hidden()){stopMusic();stopEffects();void context.suspend().catch(()=>{});}
@@ -201,11 +209,11 @@ export function duckMusic(reason='voice'){
   return ()=>{if(duckHolds.delete(hold))syncMusic();};
 }
 /** Read-only snapshot for tests and QA probes. */
-export function audioState(){return {theme:musicTheme,endingTail:endingTail(),effects:{ui:uiNodes.size,step:stepNodes.size,combat:combatCues.reduce((sum,cue)=>sum+cue.size,0)},pauses:[...pauseHolds].map(hold=>hold.reason),ducks:[...duckHolds].map(hold=>hold.reason),level:musicLevel(),gain:musicGain?.gain.value??null,effectsGain:effectsGain?.gain.value??null,context:context?.state??null};}
+export function audioState(){return {theme:musicTheme,scene:musicScene,endingTail:endingTail(),effects:{ui:uiNodes.size,step:stepNodes.size,combat:combatCues.reduce((sum,cue)=>sum+cue.size,0)},pauses:[...pauseHolds].map(hold=>hold.reason),ducks:[...duckHolds].map(hold=>hold.reason),level:musicLevel(),gain:musicGain?.gain.value??null,effectsGain:effectsGain?.gain.value??null,context:context?.state??null};}
 export function dispose(){
   stopMusic();stopEffects();
   const player=musicPlayer;musicPlayer=null;playerSource?.disconnect();playerSource=null;if(player){player.removeAttribute('src');player.load();player.remove();}
-  musicTheme='main';endingFinished=false;fadeIn=false;failedTracks.clear();
+  musicTheme='main';musicScene='map';endingFinished=false;fadeIn=false;failedTracks.clear();
   if(installed&&typeof document!=='undefined')document.removeEventListener('visibilitychange',visibilityChanged);
   installed=false;const old=context;context=null;musicGain=null;effectsGain=null;step=0;pauseHolds.clear();duckHolds.clear();sampleBuffers.clear();sampleLoad=null;
   if(old&&old.state!=='closed')void old.close().catch(()=>{});

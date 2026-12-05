@@ -67,10 +67,10 @@ test('audio reuses one context, replaces effects and keeps effect volume indepen
     assert.ok(first.every(node=>node.stopped));
     updateAudio({bgm:false,sfx:true,volume:0});
     assert.equal(context.gains[1].gain.value,effectGain);
-    // Effects volume 100% (the default) keeps the level the effects always had; other values scale it.
-    assert.equal(effectGain,.16);
+    // Effects volume 100% (the default) is the shared effects level (.36 since 2026-12-05); other values scale it.
+    assert.equal(effectGain,.36);
     updateAudio({bgm:false,sfx:true,volume:0,sfxVolume:.5});
-    assert.equal(context.gains[1].gain.value,.08);
+    assert.equal(context.gains[1].gain.value,.18);
     updateAudio({bgm:false,sfx:true,volume:0,sfxVolume:1});
     pauseAudio();assert.equal(playSfx('click'),false);
     resumeAudio();await Promise.resolve();
