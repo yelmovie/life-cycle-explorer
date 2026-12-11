@@ -84,6 +84,8 @@ button svg{flex:none;width:28px;height:28px;fill:none;stroke:currentColor;stroke
 .nav-left,.nav-right{display:flex;align-items:center;gap:8px;min-width:0}
 .nav-right{grid-column:3;justify-self:end}
 #app[data-view=title] .nav-left{display:none}
+/* 2026-12-11: 좌측 상단은 홈 → 되돌아가기 → 지도. 지도 화면 자신에는 지도 버튼을 그리지 않는다. */
+#app[data-view=map] .nav-left [data-action=map-start]{display:none}
 .icon-button,.screen-nav button{flex:none;width:var(--icon-size);height:var(--icon-size);min-width:48px;min-height:48px;padding:8px;border:2px solid var(--forest-900);border-radius:var(--radius-sm);color:var(--forest-900);background:var(--cream-50);--button-edge:var(--forest-900)}
 .screen-nav svg{width:30px;height:30px}
 .screen-nav .autoplay-button{display:inline-flex;align-items:center;gap:6px;width:auto;padding:6px 14px 6px 10px;font:inherit;font-size:20px;white-space:nowrap}
