@@ -17,7 +17,8 @@ body dialog.npc-dialogue-stage[open] {
   animation: none;
 }
 body dialog.npc-dialogue-stage::backdrop { background: var(--scrim); }
-body dialog.npc-dialogue-stage > :is(.dialog-top,.close,.dialog-actions,.modal-portrait) { display: none; }
+/* .modal-portrait stays: in portrait it shows the game-wide "turn sideways" notice like every other dialog. */
+body dialog.npc-dialogue-stage > :is(.dialog-top,.close,.dialog-actions) { display: none; }
 body dialog.npc-dialogue-stage > #dialog-title {
   position: absolute;
   width: 1px;
