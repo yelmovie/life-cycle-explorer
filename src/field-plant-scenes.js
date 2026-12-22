@@ -26,7 +26,8 @@ export function renderPlantRoom(v,ctx,phase){
  };
  const drop=(x,y,w,h,id,text)=>v.drop(x,y,w,h,id,text,()=>ctx.emit('target',id));
  const specimen=(key,x,y,size=280)=>{v.shadow(x,y+size*.42,size*.63);return v.pic(key,x,y,size,size);};
- const dial=(x,y,value,max,type,labels)=>{v.dial('timeWheel',x,y,value,max,'dial',labels);ctx.ui.dial={type,payload:{}};};
+ // Both plant-room headlines already say the time runs by itself, so the dial keeps only its day label.
+ const dial=(x,y,value,max,type,labels)=>{v.dial('timeWheel',x,y,value,max,'dial',labels).instruction?.destroy();ctx.ui.dial={type,payload:{}};};
  const fadeSpecimen=(key,x,y,size,id,frame)=>{
   const next=specimen(key,x,y,size);ctx.ui.plantFrames||={};const previous=ctx.ui.plantFrames[id];ctx.ui.plantFrames[id]={key,frame};
   if(previous&&previous.key!==key&&previous.frame!==frame&&!reduced){const old=v.pic(previous.key,x,y,size,size);next.setAlpha(0);v.tweens.add({targets:old,alpha:0,duration:320,onComplete:()=>old.destroy()});v.tweens.add({targets:next,alpha:1,duration:320});}
@@ -74,13 +75,15 @@ export function renderPlantRoom(v,ctx,phase){
   const positions={a:390,b:790};
   // The soil is viewed from above, inside the rim of vessel.webp.
   const soilY=337;
+  // When both pots look the same (day 0), one caption between them says it once.
+  const potCaption=side=>{const o=seedObservation(r,side);return o.detail+(phase==='grow'&&ctx.ui.crossSection?'\n'+(o.level?'흙 속: 뿌리 먼저 → 줄기와 잎':'흙 속: 아직 뿌리가 보이지 않아'):'');},oneCaption=potCaption('a')===potCaption('b');
   for(const side of ['a','b']){
    const x=positions[side],p=r.prepared[side],state=seedObservation(r,side),cond=state.condition;
    observationMat(x,405,330,310);
    if(variable==='warm'&&cond.warm&&side==='b')v.pic('heatMat',x,505,250,150);
    label(x,240,`화분 ${side.toUpperCase()}${side==='a'?' · 그대로':' · 바꿔 보기'}`,27,325);
    if(phase==='design'&&side==='b')drop(x,405,285,290,'pot-b','화분 B에 선택한 도구 놓기');
-   if(started){fadeSpecimen('pot'+state.level,x,410,280,`seed-${q.round}-${side}`,day);label(x,630,state.detail+(phase==='grow'&&ctx.ui.crossSection?'\n'+(state.level?'흙 속: 뿌리 먼저 → 줄기와 잎':'흙 속: 아직 뿌리가 보이지 않아'):''),21,340).setDepth(3);}
+   if(started){fadeSpecimen('pot'+state.level,x,410,280,`seed-${q.round}-${side}`,day);if(!oneCaption||side==='a')label(oneCaption?(positions.a+positions.b)/2:x,630,potCaption(side),21,340).setDepth(3);}
    else{
     specimen('vessel',x,410,280);
     if(p.soil){
@@ -161,16 +164,19 @@ export function renderPlantRoom(v,ctx,phase){
    // Autoplay changes only B's condition; the prediction stays the learner's choice.
    autoPlayRoom(v,ctx,()=>{if(!r.b[variable])autoStep(v,ctx,700,()=>autoCarry(v,ctx,changer,positions.b+60,330,()=>act('seed-condition',{side:'b',key:variable,value:true})));});
    button(1060,438,245,variable==='water'?(changed?'✓ B에 물을 주었어':'① B에 물 주기'):(changed?'✓ B를 22°C로 맞췄어':'① B를 22°C로 올리기'),()=>act('seed-condition',{side:'b',key:variable,value:true}),changed);
-   label(1060,540,variable==='warm'?(changed?'A 5°C · B 22°C\n두 화분의 차이: 온도':'콩은 20~25°C에서\n싹이 잘 터.'):changed?'두 화분의 차이: 물':'먼저 B의 조건을 바꿔 줘.',22,270);
-   if(variable==='water'){label(640,650,'어느 쪽에서 싹이 날까? 내 예상 고르기',22,950);
+   // Once B is changed the picture strip shows the difference (its values need the roomy layout), so the label would only repeat it.
+   if(!changed||v.screenScale()<.9)label(1060,540,variable==='warm'?(changed?'A 5°C · B 22°C\n두 화분의 차이: 온도':'콩은 20~25°C에서\n싹이 잘 터.'):changed?'두 화분의 차이: 물':'먼저 B의 조건을\n바꿔 줘.',22,270);
+   // One task at a time: the prediction row appears after step ① (or when a prediction is already saved).
+   if(variable==='water'&&(changed||r.prediction)){label(640,650,'② 어느 쪽에서 싹이 날까?',22,950);
    const predictions=[['a','A만'],['b','B만'],['both','둘 다'],['neither','둘 다 안 틈'],['unsure','아직 모르겠어']];
    predictions.forEach(([id,title],i)=>button(220+i*210,704,192,title,()=>act('seed-predict',{choice:id}),r.prediction===id));}
-   else label(640,660,'B를 따뜻하게 하면 바로 실험이 시작돼.',22,950);
+   else if(variable!=='water')label(640,660,'B를 따뜻하게 하면 바로 실험이 시작돼.',22,950);
   }
   if(phase==='grow'){
    dial(1070,397,day,7,'seed-day');
-   label(1065,582,`노트에 남은 날\n${r.photos.length?r.photos.map(n=>n+'일').join(' · '):'아직 없음'}`,21,275);
-   v.text(650,190,'씨앗 종류와 환경에 따라 싹트는 때가 달라. 두 화분의 빛·공기·흙·콩 수는 같아.',20,1080);
+   if(r.photos.length)label(1065,582,`노트에 남은 날\n${r.photos.map(n=>n+'일').join(' · ')}`,21,275);
+   // The roomy picture strip says 「같음」 on each card; the small layout shows names only, so it keeps the sentence.
+   v.text(650,190,'씨앗 종류와 환경에 따라 싹트는 때가 달라.'+(v.screenScale()<.9?' 두 화분의 빛·공기·흙·콩 수는 같아.':''),20,1080);
   }
   if(phase==='seed-next')label(640,715,'물을 주고 22°C에 둔 콩에서 싹이 났어.\n다음에는 다른 조건을 하나만 바꿔 보자.',24,850);
   return true;
@@ -227,8 +233,7 @@ export function renderPlantRoom(v,ctx,phase){
  }
  if(phase==='care-after'){
   dial(1070,478,r.day,2,'care-day',labels);
-  label(350,525,'지금 모습\n'+labels[r.day],24,270);
-  label(655,650,isLight?(r.day===0?'빛이 드는 곳으로 옮겼어. 시간이 흐르면 무엇이 달라질까?':'줄기와 새잎의 색을 살펴봐.'):'흙에 물을 주었어. 시간이 흐른 뒤 잎의 모습을 살펴봐.',23,820);
+  if(isLight)label(655,650,r.day===0?'시간이 흐르면 무엇이 달라질까?':'줄기와 새잎의 색을 살펴봐.',23,820);
   v.text(655,702,'관찰 모형이야. 실제 회복 모습과 걸리는 시간은 식물과 환경에 따라 달라.',20,950);
   const effectKey=`${q.case}:${r.tool}`;
   if(r.day===0&&ctx.ui.careApplied!==effectKey){

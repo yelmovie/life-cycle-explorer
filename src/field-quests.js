@@ -184,7 +184,6 @@ export function renderQuestRoom(v,ctx){
   label(900,278,'새봄에 다시 찾은 식물',24,440);
   const tag=v.label(350,535,'A-01 이름표 옮기기',24,280);dragTo(tag,mark=>mark&&send({kind:'track',mark}));
   for(const[mark,x]of [['A-01',785],['B-02',1030]]){destination(x,410,195,240,mark,()=>send({kind:'track',mark}));button(x,535,220,mark+(mark==='A-01'?' 나무 선택':' 새싹 선택'),{kind:'track',mark},e.mark===mark);}
-  if(!e.mark)label(900,605,'같은 이름표가 붙은 식물의 선택 버튼을 눌러 줘.',22,535);
   if(e.mark){line(495,400,670,400);button(650,610,370,'같은 이름표의 사진 기록',{kind:'record'});}
   return;
  }

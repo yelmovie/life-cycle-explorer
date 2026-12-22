@@ -141,7 +141,7 @@ export function renderObservationRoom(v,ctx,phase){
    v.label(x,415,(i+1)+' '+FORM_NAMES[id],22,190);
    if(id===STAGE_REASON_FORM)v.add.graphics().lineStyle(6,0xd39b36,1).strokeRoundedRect(x-106,190,212,264,22);
   });
-  v.label(640,505,`금색 테두리 사진은 ${FORM_NAMES[STAGE_REASON_FORM]}야. 이 단계인 줄 어떻게 알았어?`,25,900);
+  v.label(640,505,`금색 테두리 사진은 ${FORM_NAMES[STAGE_REASON_FORM]}야.`,25,900);
   ['adult',STAGE_REASON_FORM,'larva'].forEach((form,i)=>button(270+i*370,596,340,64,'단서: '+trait(form),()=>act('film-reason',{clue:form})));
   return;
  }

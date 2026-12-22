@@ -29,7 +29,7 @@ try{
 for(const variable of ['water','light'])for(const [w,h] of VIEWS)await run(`care-${variable}-${w}x${h}`,async()=>{
  const s=room(2,q=>{Object.assign(q,initialField().chapters[2]);const r=q.cases[variable==='water'?0:1];if(variable==='light'){const a=q.cases[0];Object.assign(a,{measured:['water','light'],symptom:'dry',observations:[{part:'soil',feature:'dry-soil'}],tool:'water',day:2,photos:[0,2]});q.case=1;}Object.assign(r,{measured:['water','light'],symptom:variable==='water'?'dry':'pale',observations:[variable==='water'?{part:'soil',feature:'dry-soil'}:{part:'leaf',feature:'pale-leaf'}],tool:variable,day:2,photos:[0]});});
  const {page:p}=await open(s,{width:w,height:h});const t=await texts(p);
- assert.match(t,variable==='water'?/흙의 물기 · 돌봄 전\n부족/:/받는 빛 · 돌봄 전\n부족/);assert.match(t,/적용한 돌봄/);assert.match(t,/지금 모습\n(이틀 뒤|새잎이 자란 뒤)/);
+ assert.match(t,variable==='water'?/흙의 물기 · 돌봄 전\n부족/:/받는 빛 · 돌봄 전\n부족/);assert.match(t,/적용한 돌봄/);assert.match(t,/이틀 뒤|새잎이 자란 뒤/);
  await shot(p,`care-${variable}-${w}x${h}`);
 });
 // 5 Held last frames: the final date stays until 「관찰을 마쳤어요」.
