@@ -36,7 +36,7 @@ const coreShape=inquiry.fresh(),fieldShape=initialField();
 // supported older save, while losing a whole chapter/record container is not.
 for(const chapter of fieldShape.chapters)delete chapter.discovery;
 // New draft/observation fields are optional in older student saves.
-for(const key of ['drawingForm','noteDraft','explored'])delete fieldShape.chapters[0][key];
+for(const key of ['drawingForm','noteDraft','explored','stageReason'])delete fieldShape.chapters[0][key];
 for(const round of fieldShape.chapters[1].rounds){delete round.report;delete round.legacyReport;}
 // 0.8.1–0.8.8 care saves have no comparison; restoreField marks finished ones 'legacy'.
 for(const task of fieldShape.chapters[2].cases){delete task.observations;delete task.comparison;}

@@ -1,5 +1,5 @@
 import {SORT_CARDS} from './field-content.js';
-import {initialField,FIELD_FORMS,fieldRecords} from './field-model.js';
+import {initialField,FIELD_FORMS,STAGE_REASON_FORM,fieldRecords} from './field-model.js';
 
 // Sample writing reads like a child's notebook, so teachers see what learners will produce.
 const SAMPLE_CAPTIONS={
@@ -20,7 +20,7 @@ export function previewFieldForPhase(source,chapter,phase){
  if(source.preview!==true)throw new Error('교사 시연에서만 활동 단계를 열 수 있어.');
  const f=initialField();f.preview=true;f.previewSample=true;f.active=chapter;
  const [a,b,c,d,e]=f.chapters;
- a.inspected=Object.fromEntries(FIELD_FORMS.map(id=>[id,[0,1]]));a.drawing=SAMPLE_DRAWING;a.note='애벌레 몸에는 마디가 여러 개 있고, 짧은 다리가 꼬물꼬물 보여.';a.order=[...FIELD_FORMS];a.generation='next-egg';
+ a.inspected=Object.fromEntries(FIELD_FORMS.map(id=>[id,[0,1]]));a.drawing=SAMPLE_DRAWING;a.note='애벌레 몸에는 마디가 여러 개 있고, 짧은 다리가 꼬물꼬물 보여.';a.order=[...FIELD_FORMS];a.stageReason=STAGE_REASON_FORM;a.generation='next-egg';
  for(const r of b.rounds){r.prepared={a:{soil:true,seeds:3},b:{soil:true,seeds:3}};r.prediction='both';r.b={water:true,warm:true};r.run={variable:r.variable,prepared:structuredClone(r.prepared),prediction:r.prediction,a:{water:r.variable!=='water',warm:r.variable!=='warm'},b:{water:true,warm:true}};r.day=7;r.photos=[0,3,7];r.reason=r.variable;r.report={result:'b',expectation:'changed'};}
  for(const r of c.cases){r.measured=['water','light'];r.symptom=r.variable==='water'?'dry':'pale';r.tool=r.variable;r.day=2;r.photos=[0,2];r.comparison=r.variable==='water'?'upright-leaves':'green-leaves';}
  d.animals={butterfly:{step:3,photos:[0,3]},dog:{step:2,photos:[0,2]}};d.generation='different';d.tags=['apple','balsam'];d.season=4;d.seasonCompared=true;d.plantPhotos=['apple','balsam'].flatMap(id=>[0,3,4].map(n=>id+'-'+n));d.classifications={apple:'same',balsam:'new'};d.transfers=Object.fromEntries(SORT_CARDS.map(c=>[c.id,c.bin]));
@@ -29,7 +29,9 @@ export function previewFieldForPhase(source,chapter,phase){
  if(chapter===0){
   if(phase==='search')f.chapters[0]=initialField().chapters[0];
   else if(phase==='closeup'){Object.assign(f.chapters[0],initialField().chapters[0],{explored:[...FIELD_FORMS]});}
-  else if(phase==='film')a.order=['pupa','egg','adult','larva'];
+  // The steps after the opened one stay unanswered, so the demo runs on: film → stage clue → next generation.
+  else if(phase==='film'){a.order=['pupa','egg','adult','larva'];a.stageReason='';a.generation='';}
+  else if(phase==='film-reason'){a.stageReason='';a.generation='';}
   else if(phase==='generation')a.generation='';
  }else if(chapter===1&&phase!=='discovery'){
   const r=b.rounds[0];b.rounds[1]=initialField().chapters[1].rounds[1];

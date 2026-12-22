@@ -1,11 +1,13 @@
 import {TEXT_LIMITS,PLAN_LIMITS,preserveText,meaningfulText} from './field-writing.js';
 import {normalizeDiscovery} from './field-quest-state.js';
-import {SORT_CARDS,CORE_PLANT_CARDS} from './field-content.js';
+import {SORT_CARDS,CORE_PLANT_CARDS,FORM_NAMES} from './field-content.js';
 
 // The field notebook is independent of the earlier inquiry and expedition saves.
 // It contains observations made by the learner, never inferred chapter rewards.
 export const FIELD_FORMS = ['egg', 'larva', 'pupa', 'adult'];
 export const FIELD_PREDICTIONS = ['a', 'b', 'both', 'neither', 'unsure'];
+// With the film in order, the learner names the clue that marks this stage ("이 단계인 줄 어떻게 알았어?").
+export const STAGE_REASON_FORM = 'pupa';
 const copy = value => JSON.parse(JSON.stringify(value));
 const prep = () => ({soil:false, seeds:0});
 const baseline = variable => ({water:variable !== 'water', warm:variable !== 'warm'});
@@ -28,7 +30,7 @@ export function initialField() {
   return {
     version:1, active:0, completed:[], attempts:[], snapshots:{},
     chapters:[
-      {explored:[], inspected:Object.fromEntries(FIELD_FORMS.map(id => [id, []])), drawing:[], drawingForm:'larva',note:'',noteDraft:null, order:['pupa','egg','adult','larva'], generation:'',discovery:[]},
+      {explored:[], inspected:Object.fromEntries(FIELD_FORMS.map(id => [id, []])), drawing:[], drawingForm:'larva',note:'',noteDraft:null, order:['pupa','egg','adult','larva'], stageReason:'', generation:'',discovery:[]},
       {round:0, rounds:[seedRound('water'), seedRound('warm')],discovery:[]},
       {case:0, cases:[careCase('water'), careCase('light')],discovery:[]},
       {animals:{butterfly:{step:0, photos:[]}, dog:{step:0, photos:[]}}, generation:'', tags:[], season:0, plantPhotos:[], seasonCompared:false, classifications:{}, transfers:{},discovery:[]},
@@ -62,6 +64,8 @@ const careChange = task => task.variable === 'light' ? 'green-leaves' : 'upright
 const careDone = task => task.measured.includes('water') && task.measured.includes('light') && task.symptom === (task.variable === 'water' ? 'dry' : 'pale') && carePhotosDone(task) && [careChange(task),'legacy'].includes(task.comparison);
 const observed = chapter => FIELD_FORMS.every(form => chapter.inspected[form].length > 0);
 const filmDone = chapter => FIELD_FORMS.every((form,i) => chapter.order[i] === form);
+// 'legacy' marks a forest finished before the stage-clue question existed.
+const stageReasoned = chapter => [STAGE_REASON_FORM,'legacy'].includes(chapter.stageReason);
 const animalDone = chapter => chapter.animals.butterfly.photos.includes(0) && chapter.animals.butterfly.photos.includes(3) && chapter.animals.dog.photos.includes(0) && chapter.animals.dog.photos.includes(2) && chapter.generation === 'different';
 const plantsSeen = chapter => ['apple','balsam'].every(plant => chapter.tags.includes(plant) && [0,3,4].every(step => chapter.plantPhotos.includes(`${plant}-${step}`)));
 const classificationsDone = chapter => chapter.classifications.apple === 'same' && chapter.classifications.balsam === 'new';
@@ -120,7 +124,7 @@ const PLAN_PROMPT='관찰할 생물과 언제 볼지 각각 두 글자 이상, �
 export function fieldReady(field, chapter=field.active) {
   if (!numberIn(chapter,0,4)) return false;
   const data = field.chapters[chapter];
-  if (chapter === 0) return observed(data) && filmDone(data) && data.generation === 'next-egg';
+  if (chapter === 0) return observed(data) && filmDone(data) && stageReasoned(data) && data.generation === 'next-egg';
   if (chapter === 1) return data.rounds.every(seedDone);
   if (chapter === 2) return data.cases.every(careDone);
   if (chapter === 3) return animalDone(data) && plantsSeen(data) && classificationsDone(data) && transfersDone(data);
@@ -131,7 +135,7 @@ export function fieldReady(field, chapter=field.active) {
 export function fieldPhase(field, chapter=field.active) {
   const data = field.chapters[chapter];
   if (!data) return 'observe';
-  if (chapter === 0) return !observed(data) ? (data.explored.length === FIELD_FORMS.length ? 'closeup' : 'observe') : !filmDone(data) ? 'film' : data.generation !== 'next-egg' ? 'generation' : 'ready';
+  if (chapter === 0) return !observed(data) ? (data.explored.length === FIELD_FORMS.length ? 'closeup' : 'observe') : !filmDone(data) ? 'film' : !stageReasoned(data) ? 'film-reason' : data.generation !== 'next-egg' ? 'generation' : 'ready';
   if (chapter === 1) {
     const round = data.rounds[data.round];
     return !round.run ? 'prepare' : !seedPhotosDone(round) ? 'time' : !seedDone(round) ? 'report' : data.round === 0 ? 'round-done' : 'ready';
@@ -174,7 +178,7 @@ export function fieldRecords(field) {
   return records;
 }
 
-const actionChapter = type => type.startsWith('seed-') ? 1 : type.startsWith('care-') ? 2 : ['animal-time','animal-photo','animal-generation','plant-tag','season','season-photo','season-compare','plant-classify','transfer'].includes(type) ? 3 : type.startsWith('book-') || ['help-match','observation-plan','tower-run'].includes(type) ? 4 : ['inspect','observation-look','observation-finish','film-move','generation'].includes(type) ? 0 : -1;
+const actionChapter = type => type.startsWith('seed-') ? 1 : type.startsWith('care-') ? 2 : ['animal-time','animal-photo','animal-generation','plant-tag','season','season-photo','season-compare','plant-classify','transfer'].includes(type) ? 3 : type.startsWith('book-') || ['help-match','observation-plan','tower-run'].includes(type) ? 4 : ['inspect','observation-look','observation-finish','film-move','film-reason','generation'].includes(type) ? 0 : -1;
 
 export function fieldAction(field, type, payload={}) {
   const done = message => ({ok:true,message});
@@ -252,8 +256,15 @@ export function fieldAction(field, type, payload={}) {
     const [form] = data.order.splice(p.from,1); data.order.splice(p.to,0,form);
     return done(filmDone(data) ? '알에서 어른벌레까지 이어졌어!' : '몸의 모습이 어떻게 달라지는지 비교해 보자.');
   }
+  if (type === 'film-reason') {
+    if (!observed(data) || !filmDone(data)) return fail('사진을 자라는 순서로 먼저 놓아 줘.');
+    if (!FIELD_FORMS.includes(p.clue)) return fail('사진에 맞는 단서를 하나 골라 줘.');
+    if (p.clue !== STAGE_REASON_FORM) return fail(`그건 ${FORM_NAMES[p.clue]}에서 본 특징이야. 금색 테두리 사진을 다시 살펴봐.`);
+    data.stageReason = p.clue; return done(`${FORM_NAMES[p.clue]}를 알아본 단서를 찾았어! 이제 다음 세대를 이어 보자.`);
+  }
   if (type === 'generation') {
     if (!filmDone(data) || !observed(data)) return fail('확대 관찰과 한살이 필름을 먼저 마쳐 줘.');
+    if (!stageReasoned(data)) return fail('사진 속 단서를 먼저 찾아 줘.');
     if (p.target !== 'next-egg') return fail('어른벌레가 다시 알로 변할까? 알에서 자라는 것은 다음 세대의 새 생명이야.');
     data.generation = p.target; return done('다음 세대의 새로운 알로 한살이가 이어졌어.');
   }
@@ -528,7 +539,10 @@ export function restoreField(raw) {
   observation.drawing=array(c0.drawing).slice(0,200).map(sanitizeStroke).filter(stroke => stroke.length >= 2);
   observation.note=textValue(c0.note,TEXT_LIMITS.observation);observation.drawingForm=FIELD_FORMS.includes(c0.drawingForm)?c0.drawingForm:'larva';observation.noteDraft=typeof c0.noteDraft==='string'?textValue(c0.noteDraft,TEXT_LIMITS.observation):null;
   if (Array.isArray(c0.order) && c0.order.length === 4 && unique(c0.order).length === 4 && c0.order.every(form => FIELD_FORMS.includes(form))) observation.order=[...c0.order];
-  if (observed(observation) && filmDone(observation) && c0.generation === 'next-egg') observation.generation='next-egg';
+  if (observed(observation) && filmDone(observation)) {
+    if (c0.stageReason === STAGE_REASON_FORM) observation.stageReason=STAGE_REASON_FORM;
+    if (c0.generation === 'next-egg') {observation.generation='next-egg';observation.stageReason||='legacy';}
+  }
 
   const c1=object(saved[1]);
   seeds.rounds.forEach((round,index) => {

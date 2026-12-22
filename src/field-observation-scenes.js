@@ -1,6 +1,7 @@
 import {reducedMotion} from './game-motion.js';
 import {FORM_NAMES,FORM_TRAITS,FORM_SPOTS as SPOTS} from './field-content.js';
 import {autoPlayRoom,autoStep} from './field-autoplay.js';
+import {STAGE_REASON_FORM} from './field-model.js';
 
 const FORMS=['egg','larva','pupa','adult'];
 const PARTS={egg:['표면 보기','모양 보기'],larva:['몸마디 보기','다리 보기'],pupa:['겉모습 보기','모양 보기'],adult:['날개 보기','더듬이 보기']};
@@ -130,6 +131,19 @@ export function renderObservationRoom(v,ctx,phase){
   }
   v.text(640,635,'사진을 누른 뒤 옮길 자리를 눌러 봐. 사진 위를 눌러도 돼.',24,900);
   if(ctx.ui.play){let i=0;const marker=v.add.graphics().lineStyle(5,0x4d9270).strokeRoundedRect(199,258,202,284,18),caption=v.label(640,215,'내 시간 필름 · '+FORM_NAMES[q.order[0]],27,850);v.time.addEvent({delay:1150,loop:true,callback:()=>{i=(i+1)%4;marker.x=i*225;caption.setText('내 시간 필름 · '+FORM_NAMES[q.order[i]]);}});}return;
+ }
+ if(phase==='film-reason'){
+  // The film stays in order; the stage in question wears the gold outline, and each clue is what the learner saw up close.
+  const trait=form=>FORM_TRAITS[form][q.inspected[form][0]??0];
+  FORMS.forEach((id,i)=>{
+   const x=300+i*225;v.paper(x,322,198,250);
+   v.pic(id,x,300,id==='egg'?150/3:150,176);
+   v.label(x,415,(i+1)+' '+FORM_NAMES[id],22,190);
+   if(id===STAGE_REASON_FORM)v.add.graphics().lineStyle(6,0xd39b36,1).strokeRoundedRect(x-106,190,212,264,22);
+  });
+  v.label(640,505,`금색 테두리 사진은 ${FORM_NAMES[STAGE_REASON_FORM]}야. 이 단계인 줄 어떻게 알았어?`,25,900);
+  ['adult',STAGE_REASON_FORM,'larva'].forEach((form,i)=>button(270+i*370,596,340,64,'단서: '+trait(form),()=>act('film-reason',{clue:form})));
+  return;
  }
  v.paper(390,400,360,320);v.pic('adult',390,370,260);
  v.paper(915,400,340,320);

@@ -13,6 +13,7 @@ function finishObservation(field) {
   for (const form of FIELD_FORMS) act(field,'observation-look',{form});
   act(field,'observation-finish',{inspected:Object.fromEntries(FIELD_FORMS.map(form=>[form,[0,1]]))});
   FIELD_FORMS.forEach((form,to) => act(field,'film-move',{from:field.chapters[0].order.indexOf(form),to}));
+  act(field,'film-reason',{clue:'pupa'});
   act(field,'generation',{target:'next-egg'});
 }
 function finishSeeds(field) {
@@ -84,6 +85,14 @@ test('butterfly observation requires four lens sightings and four close-ups befo
   assert.equal(fieldPhase(field),'film');
   assert.equal(field.chapters[0].note,'');
   FIELD_FORMS.forEach((form,to) => act(field,'film-move',{from:field.chapters[0].order.indexOf(form),to}));
+  // After the film is in order the learner says how they knew the stage, before the next generation.
+  assert.equal(roomPhase(field),'film-reason');
+  assert.equal(fieldAction(field,'generation',{target:'next-egg'}).ok,false);
+  const wrong=fieldAction(field,'film-reason',{clue:'adult'});
+  assert.equal(wrong.ok,false);assert.match(wrong.message,/어른벌레/);
+  assert.equal(roomPhase(restoreField(JSON.stringify(field))),'film-reason');
+  act(field,'film-reason',{clue:'pupa'});assert.equal(roomPhase(field),'generation');
+  assert.equal(roomPhase(restoreField(JSON.stringify(field))),'generation');
   assert.equal(fieldAction(field,'generation',{target:'same-egg'}).ok,false);
   act(field,'generation',{target:'next-egg'});assert.equal(fieldReady(field),true);
   act(field,'chapter-complete');assert.equal(fieldUnlocked(field,1),true);
@@ -421,4 +430,16 @@ test('the water experiment start button appears only after both the prediction a
  assert.equal(roomUI({field:f},{}).nextAction,'hint');
  act(f,'seed-predict',{choice:'b'});assert.equal(roomUI({field:f},{}).nextAction,'hint');
  act(f,'seed-condition',{key:'water'});assert.equal(roomUI({field:f},{}).nextAction,'seed-run');
+});
+
+test('saves made before the stage-clue question keep a finished butterfly forest, and an unfinished one asks it once',()=>{
+ const done=initialField();finishObservation(done);act(done,'chapter-complete');
+ const old=JSON.parse(JSON.stringify(done));delete old.chapters[0].stageReason;delete old.snapshots[0].stageReason;
+ const restored=restoreField(JSON.stringify(old));
+ assert.equal(fieldReady(restored,0),true);assert.deepEqual(restored.completed,[0]);assert.equal(roomPhase(restored),'ready');
+ assert.equal(fieldRecords(restored).length,fieldRecords(done).length);
+ const midway=JSON.parse(JSON.stringify(done));midway.completed=[];midway.snapshots={};delete midway.chapters[0].stageReason;midway.chapters[0].generation='';
+ const resumed=restoreField(JSON.stringify(midway));
+ assert.equal(roomPhase(resumed),'film-reason');
+ act(resumed,'film-reason',{clue:'pupa'});assert.equal(roomPhase(resumed),'generation');
 });

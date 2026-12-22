@@ -93,9 +93,24 @@ export function renderPlantRoom(v,ctx,phase){
     const ready=p.soil&&p.seeds===3;
     if(ready)label(x,565,'✓ 같은 흙 · 콩 세 알',23,305);
     else button(x,565,300,'같은 흙과 콩 세 알 넣기',()=>act('seed-prepare',{side,soil:true,seeds:3}));
-   }else{
-    cardText(x,546,300,68,`물 ${cond.water?'있음':'없음'}\n${cond.warm?'22°C 따뜻함':'5°C 차가움'}`);
    }
+  }
+  // One card per condition with A's picture on the left and B's on the right: the changed one turns gold and says 「다름」.
+  // Small screens enlarge every letter, so there the unchanged cards keep only their name and the A/B captions are left out.
+  if(phase!=='prepare'){
+   const a=seedObservation(r,'a').condition,b=seedObservation(r,'b').condition,roomy=v.screenScale()>=.9;
+   const rows=[['물','watercan',a.water?'있음':'없음',b.water?'있음':'없음'],['온도','thermometer',a.warm?'22°C':'5°C',b.warm?'22°C':'5°C'],['흙','soil','',''],['콩','seed0','',''],['빛·공기','lamp','','']];
+   rows.forEach(([name,art,va,vb],i)=>{
+    const x=292+i*146,y=551,same=va===vb;
+    v.add.graphics().fillStyle(same?0xfffbed:0xffefb8,.97).fillRoundedRect(x-69,y-51,138,102,14).lineStyle(same?2:5,same?0x5f7d45:0xd39b36).strokeRoundedRect(x-69,y-51,138,102,14).setDepth(4);
+    v.text(x,y-(roomy?34:28),roomy||!same?`${name} ${same?'같음':'다름'}`:name,20,130,same?'#356c47':'#8a5a12').setDepth(5);
+    for(const [side,dx,value] of [['A',-34,va],['B',34,vb]]){
+     const px=x+dx,py=y+(roomy?1:18),icon=v.pic(art,px,py,art==='seed0'?28:48).setDepth(5).setAlpha(value==='없음'?.28:1);
+     if(value==='5°C')icon.setTint(0x8ec5f0);
+     if(value==='있음')v.add.ellipse(px+19,py+15,10,14,0x4fa9c7).setDepth(6);
+     if(roomy)v.text(px,y+37,value?side+' '+value:side,17,68,value==='5°C'?'#2f6f9f':value==='22°C'?'#a8352b':undefined).setDepth(5);
+    }
+   });
   }
   if(phase==='prepare'){
    const mx=1115;
@@ -147,7 +162,6 @@ export function renderPlantRoom(v,ctx,phase){
    autoPlayRoom(v,ctx,()=>{if(!r.b[variable])autoStep(v,ctx,700,()=>autoCarry(v,ctx,changer,positions.b+60,330,()=>act('seed-condition',{side:'b',key:variable,value:true})));});
    button(1060,438,245,variable==='water'?(changed?'✓ B에 물을 주었어':'① B에 물 주기'):(changed?'✓ B를 22°C로 맞췄어':'① B를 22°C로 올리기'),()=>act('seed-condition',{side:'b',key:variable,value:true}),changed);
    label(1060,540,variable==='warm'?(changed?'A 5°C · B 22°C\n두 화분의 차이: 온도':'콩은 20~25°C에서\n싹이 잘 터.'):changed?'두 화분의 차이: 물':'먼저 B의 조건을 바꿔 줘.',22,270);
-   label(640,609,variable==='water'?'같게 둔 것: 온도·빛·공기·흙·콩 종류와 수':'같게 둔 것: 물의 양·빛·공기·흙·콩 종류와 수',20,910);
    if(variable==='water'){label(640,650,'어느 쪽에서 싹이 날까? 내 예상 고르기',22,950);
    const predictions=[['a','A만'],['b','B만'],['both','둘 다'],['neither','둘 다 안 틈'],['unsure','아직 모르겠어']];
    predictions.forEach(([id,title],i)=>button(220+i*210,704,192,title,()=>act('seed-predict',{choice:id}),r.prediction===id));}

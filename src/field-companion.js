@@ -1,11 +1,13 @@
 export const COMPANION_ART='assets/field/doto.webp';
 const STEPS=[
- [['search','돋보기 탐색'],['closeup','확대 관찰'],['film','시간 필름'],['generation','다음 세대']],
+ [['search','돋보기 탐색'],['closeup','확대 관찰'],['film','시간 필름'],['film-reason','단계 단서'],['generation','다음 세대']],
  [['prepare','같게 준비'],['design','조건 바꾸기'],['grow','시간 관찰'],['reason','결과 살펴보기'],['seed-next','다음 실험']],
  [['measure','물·빛 재기'],['symptom','신호 찾기'],['care','맞춤 돌봄'],['care-after','시간 관찰'],['care-compare','변화 비교'],['care-next','다른 화분']],
  [['animals','동물의 시간'],['animal-birth','다음 세대'],['tags','이름표 달기'],['seasons','계절 따라 보기'],['plant-identity','작년 식물 찾기'],['transfer','새 상황']],
  [['tower-evidence','증거 찾기'],['tower-note','발견과 관찰 약속'],['tower-run','시계 깨우기']],
 ];
+// Spoken lines are recorded per key; these two newer hints are shown as text only.
+const REASON_HINTS=['금색 테두리 사진을 봐. 확대 관찰에서 본 특징을 떠올려 봐.','번데기는 껍질에 싸여 있어. 가운데가 볼록하고 끝이 뾰족해.'];
 const LENS_HINTS=['돋보기를 그림 위로 끌어 가까이에서 살펴봐.','그림 아래 버튼을 눌러도 돋보기를 옮길 수 있어. 네 모습에 모두 돋보기를 대 봐.'];
 const HINTS={
  search:['보기 버튼을 누르면 크게 확대돼. 위쪽 이름을 눌러 네 모습을 하나씩 살펴봐.','애벌레와 어른벌레를 나란히 보면 없던 부분이 어디에 생겼는지 찾을 수 있어.'],
@@ -37,6 +39,7 @@ const HINTS={
 const recordedHint=(key,index)=>({key:key+'-'+index,text:HINTS[key][index]});
 export function companionLine(phase,level=0){
  if(phase==='search')return {key:'',text:LENS_HINTS[Math.min(level,LENS_HINTS.length-1)]};
+ if(phase==='film-reason')return {key:'',text:REASON_HINTS[Math.min(level,REASON_HINTS.length-1)]};
  if(phase==='closeup')phase='search';
  const key=Object.hasOwn(HINTS,phase)?phase:'ready';
  const index=Math.min(level,HINTS[key].length-1);
@@ -52,5 +55,7 @@ export function companionMapLine(chapter,title){
  return {key:'map-'+chapter,text:title+direction+' 가 보자. 장소나 길을 누르면 내가 길을 따라 걸어갈게.'};
 }
 export function companionDiscoveryLine(chapter,step,text){return {key:`discovery-${chapter}-${step}`,text};}
-export function stageProgress(chapter,phase,preview=false){const steps=preview||phase==='discovery'?[...STEPS[chapter],['discovery','추가 발견']]:STEPS[chapter],index=phase==='ready'?steps.length:Math.max(0,steps.findIndex(([p])=>p===phase));return {index,total:steps.length,phase:steps[index]?.[0]||'ready',nextPhase:steps[index+1]?.[0],firstPhase:steps[0][0],label:phase==='ready'?'탐사 완료':steps[index][1],html:preview?`<select class="teacher-phase" aria-label="시연할 활동 단계" data-preview-phase>${steps.map(([id,label],i)=>`<option value="${id}" ${id===phase?'selected':''}>활동 바로가기 · ${i+1}. ${label}</option>`).join('')}</select>`:steps.map(([,label],i)=>`<span class="phase-dot ${i<index?'done':i===index?'current':''}" title="${label}">${i<index?'✓':i+1}</span>`).join('')};}
-export function hintTarget(phase){return ({search:/돋보기 대기/,closeup:/ 관찰$/,film:/사진 옮기기/,grow:/시간/,measure:/재기|재는 도구/,reason:/꼬리표/,seasons:/시간/,'tower-run':/시곗바늘/})[phase]??null;}
+// Every activity a teacher can open in one region, in order.
+export const previewSteps=chapter=>[...STEPS[chapter],['discovery','추가 발견']];
+export function stageProgress(chapter,phase,preview=false){const steps=preview||phase==='discovery'?previewSteps(chapter):STEPS[chapter],index=phase==='ready'?steps.length:Math.max(0,steps.findIndex(([p])=>p===phase));return {index,total:steps.length,phase:steps[index]?.[0]||'ready',nextPhase:steps[index+1]?.[0],firstPhase:steps[0][0],label:phase==='ready'?'탐사 완료':steps[index][1],html:preview?`<select class="teacher-phase" aria-label="시연할 활동 단계" data-preview-phase>${steps.map(([id,label],i)=>`<option value="${id}" ${id===phase?'selected':''}>활동 바로가기 · ${i+1}. ${label}</option>`).join('')}</select>`:steps.map(([,label],i)=>`<span class="phase-dot ${i<index?'done':i===index?'current':''}" title="${label}">${i<index?'✓':i+1}</span>`).join('')};}
+export function hintTarget(phase){return ({search:/돋보기 대기/,closeup:/ 관찰$/,film:/사진 옮기기/,'film-reason':/^단서/,grow:/시간/,measure:/재기|재는 도구/,reason:/꼬리표/,seasons:/시간/,'tower-run':/시곗바늘/})[phase]??null;}

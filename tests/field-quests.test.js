@@ -14,7 +14,7 @@ function readyField(){
   act(f,'chapter-enter',{chapter:c});
   if(c===0){
    for(const form of FIELD_FORMS)for(const spot of [0,1])act(f,'inspect',{form,spot});
-   FIELD_FORMS.forEach((form,to)=>act(f,'film-move',{from:f.chapters[0].order.indexOf(form),to}));act(f,'generation',{target:'next-egg'});
+   FIELD_FORMS.forEach((form,to)=>act(f,'film-move',{from:f.chapters[0].order.indexOf(form),to}));act(f,'film-reason',{clue:'pupa'});act(f,'generation',{target:'next-egg'});
   }else if(c===1){
    for(const key of ['water','warm']){
     for(const side of ['a','b'])act(f,'seed-prepare',{side,soil:true,seeds:3});act(f,'seed-predict',{choice:'unsure'});act(f,'seed-condition',{key});act(f,'seed-run');

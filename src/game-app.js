@@ -542,11 +542,17 @@ function action(name,b){void audio.initAudio(s.audio);audio.playSfx('click');
  if(name==='save-caption'){act('book-caption',{id:$('caption-record').value,text:$('story-caption').value});modal.close();return;}if(name==='remove-record'){act('book-record',{id:$('caption-record').value});modal.close();return;}
  if(name==='original-backup'){const saved=G.getSaveStatus(storage);if(saved.raw!==null){downloadBlob(new Blob([saved.raw],{type:'text/plain;charset=utf-8'}),'생명시계-저장원본.txt');}return;}
  if(name==='record'){void dialogs.record(b.dataset.id);return;}if(name==='archive-page'){ui.archivePage=(ui.archivePage||0)+Number(b.dataset.delta);dialogs.records();return;}if(name==='backup'){downloadBlob(new Blob([JSON.stringify(previewOriginal||s,null,2)],{type:'application/json'}),'생명시계-진행기록.json');return;}
+ if(name==='teacher-jump-go'){
+  const [c,phase]=String($('teacher-jump-phase')?.value).split(':'),chapter=Number(c);if(c===''||!Number.isInteger(chapter)||chapter<0||chapter>4)return;
+  if(!previewOriginal){previewOriginal=s;s=structuredClone(s);s.field.preview=true;}
+  s.field=previewFieldForPhase(s.field,chapter,stageProgress(chapter,phase,true).phase);modal.close();view('room');
+  announce('교사 시연으로 열었어. 학생 기록은 그대로야. 위쪽 메뉴에서 다른 활동도 고를 수 있어.');return;
+ }
  if(name==='teacher-preview'){if(!previewOriginal){previewOriginal=s;s=structuredClone(s);s.field.preview=true;modal.close();view('map');announce('교사 시연을 켰어. 모든 구역과 활동 단계를 고를 수 있어.');}else{const prefs=s.audio;s=previewOriginal;s.audio=prefs;previewOriginal=null;persist();render();openFieldView();settings();}return;}
  if(name==='reset'||name==='title-restart'){ui.restartFromTitle=name==='title-restart';ui.resetSnapshot=G.getSaveStatus(storage).expectedRaw;dialog(renderResetConfirm(ui.restartFromTitle?'close':'settings'));return;}if(name==='reset-confirm'){const next=G.fresh();next.audio={...s.audio};if(previewOriginal){next.field.preview=true;s=next;persist();}else if(G.resetGame(storage,next,ui.resetSnapshot)){s=next;}else{announce(saveIssue(),true);dialog({title:'기록을 지우지 않았어',body:'<p>확인하는 동안 저장된 기록이 바뀌었거나 저장소를 사용할 수 없어. 원본을 그대로 두었어. 기록함에서 현재 활동을 먼저 보관해 줘.</p>',actions:btn('기록함 열기','records')+btn('닫기','close','','primary')});return;}ui.resetSnapshot=null;modal.close();view('title');if(ui.restartFromTitle){ui.restartFromTitle=false;intro();}return;}
  if(name==='story-auto'){ui.storyAuto?.();return;}if(name==='story-prev'||name==='story-next'){ui.storyStep?.(name==='story-next'?1:-1);return;}
  if(name==='export'){void dialogs.export(b.dataset.bookSource==='finished');return;}
- const map={prediction:'prediction','story-info':'storyInfo','story-caption':'caption',records:'records',bag:'bag',ending:'ending',certificate:'certificate','certificate-png':'certificatePNG','certificate-print':'certificatePrint','story-play':'story'};if(map[name]){void dialogs[map[name]]();return;}act(name,b.dataset.payload?JSON.parse(b.dataset.payload):{});
+ const map={opening:'opening','teacher-jump':'teacherJump',prediction:'prediction','story-info':'storyInfo','story-caption':'caption',records:'records',bag:'bag',ending:'ending',certificate:'certificate','certificate-png':'certificatePNG','certificate-print':'certificatePrint','story-play':'story'};if(map[name]){void dialogs[map[name]]();return;}act(name,b.dataset.payload?JSON.parse(b.dataset.payload):{});
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.classList.contains('focus-target'))return;const name=b.dataset.action||b.dataset.fieldAction;if(name)void action(name,b);});
 document.addEventListener('input',e=>{
