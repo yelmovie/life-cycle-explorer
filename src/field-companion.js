@@ -6,12 +6,11 @@ const STEPS=[
  [['animals','동물의 시간'],['animal-birth','다음 세대'],['tags','이름표 달기'],['seasons','계절 따라 보기'],['plant-identity','작년 식물 찾기'],['transfer','새 상황']],
  [['tower-evidence','증거 찾기'],['tower-note','발견과 관찰 약속'],['tower-run','시계 깨우기']],
 ];
-// Spoken lines are recorded per key; these two newer hints are shown as text only.
-const REASON_HINTS=['금색 테두리 사진을 봐. 확대 관찰에서 본 특징을 떠올려 봐.','번데기는 껍질에 싸여 있어. 가운데가 볼록하고 끝이 뾰족해.'];
 const LENS_HINTS=['돋보기를 그림 위로 끌어 가까이에서 살펴봐.','그림 아래 버튼을 눌러도 돋보기를 옮길 수 있어. 네 모습에 모두 돋보기를 대 봐.'];
 const HINTS={
  search:['보기 버튼을 누르면 크게 확대돼. 위쪽 이름을 눌러 네 모습을 하나씩 살펴봐.','애벌레와 어른벌레를 나란히 보면 없던 부분이 어디에 생겼는지 찾을 수 있어.'],
  film:['사진을 옆자리로 끌어 순서를 바꿔 봐.','내 순서 재생으로 몸의 변화가 자연스러운지 확인해.'],
+ 'film-reason':['금색 테두리 사진을 봐. 확대 관찰에서 본 특징을 떠올려 봐.','번데기는 껍질에 싸여 있어. 가운데가 볼록하고 끝이 뾰족해.'],
  generation:['알을 잡고 새 잎으로 옮겨 봐.','부모와 새로 태어날 생명을 구분해 봐.'],
  prepare:['화분 아래 버튼을 눌러 같은 흙과 콩 세 알을 넣어 봐.','두 화분에 같은 양을 넣어야 나중에 조건 하나만 비교할 수 있어.'],
  design:['B 조건 버튼으로 조건 하나만 바꿔 봐.','내 예상을 남긴 뒤 비교 실험을 시작해.'],
@@ -39,7 +38,6 @@ const HINTS={
 const recordedHint=(key,index)=>({key:key+'-'+index,text:HINTS[key][index]});
 export function companionLine(phase,level=0){
  if(phase==='search')return {key:'',text:LENS_HINTS[Math.min(level,LENS_HINTS.length-1)]};
- if(phase==='film-reason')return {key:'',text:REASON_HINTS[Math.min(level,REASON_HINTS.length-1)]};
  if(phase==='closeup')phase='search';
  const key=Object.hasOwn(HINTS,phase)?phase:'ready';
  const index=Math.min(level,HINTS[key].length-1);

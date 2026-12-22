@@ -190,3 +190,7 @@
 ## 2026-11-23 인증서 촛농 봉인
 
 사용자가 이번 작업에 직접 제공한 투명 PNG 원본을 알파를 유지한 768px WebP로 변환하여 사용. 원본: 공통 작업 폴더 `_scratch/certificate-wax-20261123/assets/user-wax-seal-reference.png`. 배포본: `assets/ui/certificate-wax-seal-20261123.webp`. 프로젝트별 문구는 별도 텍스트로 합성하며 생성 AI 이미지로 기재하지 않음.
+
+## 2026-12-22 도토 힌트 음성 2줄(단계 단서)
+
+나비의 숲 「단계 단서」 활동의 도토 힌트 두 줄(`assets/audio/doto-hints-el/film-reason-0.mp3`, `film-reason-1.mp3`)을 기존 도토 목소리 그대로 ElevenLabs API("Deok su", `eleven_v4`)로 만들었습니다. 음량은 다른 도토 대사와 같은 규격(-16.5 LUFS 안팎, 모노 44.1kHz 96kbps)으로 맞췄고, Whisper 받아쓰기로 문장을 확인했습니다. 줄마다 생성 ID·해시는 `assets/audio/doto-hints-el/provenance.json`에 있습니다. 권리 장부 L31.
