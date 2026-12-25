@@ -56,8 +56,10 @@ export function renderFieldRoom(v,ctx){
   const rays=v.pic('rewardRays',800,360,520).setAlpha(.85);
   const reward=v.pic(art,800,360,280);v.shadow(800,510,260);
   if(!reducedMotion(ctx.s.settings))v.tweens.add({targets:rays,angle:360,duration:24000,repeat:-1});
-  v.label(800,560,FIELD_CHAPTERS[c].reward,38,530);if(v.screenScale()>=.7)v.label(800,627,FIELD_CHAPTERS[c].use,24,530);
-  if(questReady(f,c))v.label(800,682,'✓ '+DISCOVERY_MISSIONS[c].name+' 도장',23,600);
+  // Each line hangs under the one before it: a long name or use wraps downward instead of onto its neighbour.
+  let foot=516;const under=(text,size,width)=>{const tag=v.label(800,0,text,size,width);tag.y=foot+tag.height/2;foot+=tag.height+6;};
+  under(FIELD_CHAPTERS[c].reward,38,530);if(v.screenScale()>=.7)under(FIELD_CHAPTERS[c].use,24,530);
+  if(questReady(f,c))under('✓ '+DISCOVERY_MISSIONS[c].name+' 도장',23,600);
   if(!reducedMotion(ctx.s.settings))v.tweens.add({targets:reward,y:340,duration:1300,yoyo:true,repeat:-1});return;
  }
  if(c===0){renderObservationRoom(v,ctx,phase);return;}
