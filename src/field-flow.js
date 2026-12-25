@@ -7,7 +7,7 @@ export const fieldButton=(label,action,payload={},symbol='')=>`<button class="to
 // The last time-dial frame, and the two tied name-tag lines, stay on screen until the learner says the observation is done.
 // The hold lives in memory only, so saves and restores follow the original progress rules.
 const holds=new WeakMap();
-const HOLD_FROM={grow:'seed-day','plant-identity':'plant-classify'};
+const HOLD_FROM={grow:'seed-day','plant-identity':'plant-classify','animal-birth':'animal-generation'};
 export function holdObservation(f,before,type){if(HOLD_FROM[before]===type&&roomPhase(f)!==before)holds.set(f,{chapter:f.active,phase:before});}
 export const observationHeld=f=>holds.get(f)?.chapter===f.active;
 export function releaseObservation(f){holds.delete(f);}
@@ -37,7 +37,7 @@ export function roomUI(s,ui){
   if(phase==='search'){objective='돋보기로 네 모습을 원하는 순서로 살펴봐.';}
   if(phase==='closeup'){objective='위쪽 이름을 눌러 한 모습씩 더 크게 살펴봐.';}
   if(phase==='film'){objective='흩어진 사진을 자라는 순서로 이어 줘.';controls=action(ui.play?'재생 멈춤':'내 순서 재생','film-play',{},'play');next='시간길 확인';}
-  if(phase==='film-reason'){objective='나비의 한살이를 네 손으로 따라가 봐.';next='한살이 확인';}
+  if(phase==='film-reason'){objective=ui?.life?.cards?'나비가 되기 바로 전에 잎을 먹지 않고 가만히 있던 모습은?':'나비의 한살이를 네 손으로 따라가 봐.';next='한살이 확인';}
   if(phase==='generation'){objective='나비를 새 잎으로 날려 다음 세대를 이어 줘.';controls='';next='다음 세대 확인';}
  }
  if(c===1){
@@ -57,7 +57,7 @@ export function roomUI(s,ui){
  }
  if(c===3){
   if(phase==='animals'){objective=[0,3].every(n=>q.animals.butterfly.photos.includes(n))?'나비 기록을 가져왔어. 개의 시간을 움직여 비교해 봐.':'나비와 개의 처음과 다 자란 모습을 살펴봐.';next='태어난 모습 비교';}
-  if(phase==='animal-birth'){objective='어미의 이름표 줄이 아기 앞에서 어떻게 되는지 봐.';next='식물 보러 가기';nextAction='animal-generation';}
+  if(phase==='animal-birth'){objective='같은 생명은 이름표 숫자도 같아. 아기한테는 몇 번을 달아 줄까?';next='이름표 확인';}
   if(phase==='tags'){objective='두 식물에 이름표를 달아 첫봄 모습을 기록해 줘.';next='이름표 확인';}
   if(phase==='seasons'){objective='겨울과 다음 봄을 보며 같은 식물이 살아남는지 찾아봐.';next='시간 기록 확인';}
   if(phase==='plant-identity'){objective='새봄의 식물은 어디에서 왔을까? 이름표 줄을 이어 줘.';next='작년 식물 확인';}
@@ -69,7 +69,7 @@ export function roomUI(s,ui){
   if(phase==='tower-note'){objective='찾은 증거로 발견 한 문장과 실제 관찰 약속을 남겨 줘.';next='연구 노트 쓰기';nextAction='story-info';}
   if(phase==='tower-run'){objective='네 증거가 모두 모였어. 시계를 깨울 차례야!';next='시계 돌리기';nextAction='tower-start';}
  }
- if(observationHeld(f)){const tied=phase==='plant-identity';next=tied?'다 이었어요':'관찰을 마쳤어요';nextAction='observation-done';objective=tied?'이어진 줄을 봐. 두 식물은 겨울을 다르게 보냈어.':'마지막 날 A와 B를 0일 모습과 비교해 봐. 어디가 달라졌니?';}
+ if(observationHeld(f)){[next,objective]={'plant-identity':['다 이었어요','이어진 줄을 봐. 두 식물은 겨울을 다르게 보냈어.'],'animal-birth':['식물 보러 가기','아기는 새로 태어난 생명이야.']}[phase]||['관찰을 마쳤어요','마지막 날 A와 B를 0일 모습과 비교해 봐. 어디가 달라졌니?'];nextAction='observation-done';}
  if(ui?.lock)objective='돋보기가 붙은 그림을 눌러 다시 보면, 또 고를 수 있어.';
  return {phase,objective,controls,next,nextAction,guide:r.guide};
 }

@@ -272,7 +272,7 @@ export function fieldAction(field, type, payload={}) {
   if (type === 'film-reason') {
     if (!observed(data) || !filmDone(data)) return fail('사진을 자라는 순서로 먼저 놓아 줘.');
     if (!FIELD_FORMS.includes(p.clue)) return fail('사진에 맞는 단서를 하나 골라 줘.');
-    if (p.clue !== STAGE_REASON_FORM) return fail({egg:'금색 테두리 사진이 잎에 붙은 작은 점처럼 보여? 고른 단서와 견줘 봐.',larva:'금색 테두리 사진에 다리나 몸 마디가 보여? 고른 단서와 견줘 봐.',adult:'금색 테두리 사진에 날개나 더듬이가 보여? 고른 단서와 견줘 봐.'}[p.clue],'gold');
+    if (p.clue !== STAGE_REASON_FORM) return fail({egg:'알에서 바로 나비가 나왔어? 알 다음에는 무엇이 나왔어?',larva:'애벌레한테 잎을 줬을 때 어떻게 했어?',adult:'어른벌레는 지금 모습이야. 나비가 되기 바로 전에는 어떤 모습이었어?'}[p.clue],'life-look');
     data.stageReason = p.clue; return done('알에서 나비까지 자랐어! 이제 다음 세대를 이어 보자.');
   }
   if (type === 'generation') {
@@ -421,7 +421,9 @@ function comparisonAction(field,data,type,p,done,fail) {
   }
   if (type === 'animal-generation') {
     if (![0,3].every(step => data.animals.butterfly.photos.includes(step)) || ![0,2].every(step => data.animals.dog.photos.includes(step))) return fail('각 동물의 처음과 다 자란 모습을 먼저 남겨 보자.');
-    data.generation = 'different'; return done('한살이가 이어져도 아기는 새로 태어난 생명이야. 이제 식물에도 이름표를 달아 보자.');
+    if (!['same','different'].includes(p.answer)) return fail('아기한테 달아 줄 이름표를 골라 줘.');
+    if (p.answer !== 'different') return fail('어미의 이름표 줄이 아기한테까지 이어져 있어?','birth-line');
+    data.generation = p.answer; return done('한살이가 이어져도 아기는 새로 태어난 생명이야. 이제 식물에도 이름표를 달아 보자.');
   }
   if (type === 'plant-tag') {
     if (!animalDone(data)) return fail('동물 두 종류의 한살이를 먼저 비교해 보자.');

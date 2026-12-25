@@ -1,5 +1,6 @@
 // Winding rule borrowed from 14 environments/src/time-wheel.js:29 (wind, need), commit 121fd07.
 import {reducedMotion} from './game-motion.js';
+import {FORM_NAMES} from './field-content.js';
 export const LEAVES=3;
 const TREMBLE=16;
 const TURN={egg:270,larva:270,pupa:450},NEXT={egg:'larva',larva:'pupa',pupa:'adult'};
@@ -25,15 +26,25 @@ function lifeOrder(v,y,right,width){
   x+=w;if(i<cells.length-1)v.text(x,y-20,'→',28,80);
  });
 }
-// One life lived by hand: hatch, eat, wait as a pupa, fly to a new leaf. It fills the same two saves as the old
-// clue question (film-reason) and egg drag (generation), so the zone finishes exactly as before.
+// One life lived by hand: hatch, eat, wait as a pupa, say which body waited, fly to a new leaf. It fills the same two
+// saves as the old clue question (film-reason) and egg drag (generation), so the zone finishes exactly as before.
 export function renderLifePlay(v,ctx,phase,act){
  const still=reducedMotion(ctx.s.settings),ms=n=>still?1:n,at=p=>v.pointerWorld?.(p)||p,ui=ctx.ui,small=v.screenScale()<.7;
  if(phase==='generation')ui.life={form:'adult',fed:LEAVES,wound:0};
- else if(!ui.life||ui.life.form==='adult')ui.life=freshLife();
+ else if(!ui.life||ui.life.form==='adult'&&!ui.life.cards)ui.life=freshLife();
  // GROUND is where the big leaf's upper side lies in the picture: the egg, caterpillar and pupa rest on it.
  const life=ui.life,X=450,Y=400,CX=1000,GROUND=482;
  v.paper(X,Y,640,440);v.pic('lifeScene',X,Y,612,412);
+ // A new butterfly asks once which body waited without eating. A wrong pick comes up large on the left, to look at again.
+ if(life.cards){
+  v.pic(ART[life.look||'adult'],X,Y,{egg:150,larva:330}[life.look]||290);v.label(small?640:X,small?695:660,life.look?FORM_NAMES[life.look]:'나비가 됐어!',24,700);
+  v.lookAt('life-look',X,Y,640,440);v.paper(CX,Y,400,440);
+  life.cards.forEach((form,i)=>{const x=CX+(i%2?92:-92),y=Y+(i>1?104:-104);
+   v.pic(ART[form],x,y-24,form==='egg'?72:136);v.text(x,y+70,FORM_NAMES[form],24,160);
+   v.click(x,y,176,200,()=>{if(!ui.lock)life.look=form;act('film-reason',{clue:form});},FORM_NAMES[form]+' 고르기');
+  });
+  return;
+ }
  const size=()=>({egg:64,larva:175+life.fed*62,pupa:190,adult:270}[life.form]);
  const body=v.pic(ART[life.form],X,life.form==='adult'?Y:GROUND,size()).setDepth(4);if(life.form!=='adult')body.setOrigin(.5,1);
  const say=v.label(small?640:X,small?695:660,'',24,small?1500:700),tell=text=>say.setText(text);
@@ -70,7 +81,11 @@ export function renderLifePlay(v,ctx,phase,act){
  let last=null,pressed=false,ticked=0;const angle=p=>{const q=at(p);return Math.atan2(q.y-310,q.x-CX)*180/Math.PI;};
  const pass=n=>{
   ticked+=n;if(ticked>=90){ticked%=90;ctx.emit('clock-tick');}
-  if(turnTime(life,n)){body.disableInteractive();v.tweens.add({targets:body,alpha:0,duration:ms(320),onComplete:()=>{if(life.form==='adult')act('film-reason',{clue:'pupa'});else{ctx.emit('cue','success');v.refresh();}}});return;}
+  if(turnTime(life,n)){body.disableInteractive();v.tweens.add({targets:body,alpha:0,duration:ms(320),onComplete:()=>{
+   const keys=document.activeElement?.closest?.('#focus-targets');
+   if(life.form==='adult'){life.cards=Object.keys(ART).map(form=>[Math.random(),form]).sort((a,b)=>a[0]-b[0]).map(([,form])=>form);ctx.emit('redraw');}
+   ctx.emit('cue','success');v.refresh();if(keys&&life.cards)document.querySelector('#focus-targets button')?.focus({preventScroll:true});
+  }});return;}
   tell(life.form==='larva'&&life.fed<LEAVES?'시간이 흘러도 그대로야. 잎을 먹으면 어떨까?':'시간이 흐르고 있어. 조금 더 돌려 봐.');
  };
  // Each new form redraws the scene. The press that holds the wheel is kept on life, so a finger still turning goes on with the new wheel.

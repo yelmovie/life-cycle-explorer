@@ -69,8 +69,8 @@ export function renderFieldRoom(v,ctx){
    // Centres of the two easel boards painted in the garden background.
    const BX=[452,825],a=q.animals,reused=phase==='animals'&&[0,3].every(n=>a.butterfly.photos.includes(n));
    if(phase==='animal-birth'){
-    // One name tag follows the mother from her own birth to now. Her line ends before the baby, which wears a new tag.
-    const still=reducedMotion(ctx.s.settings),tag=(name,n)=>v.screenScale()<.7?String(n):name+' '+n;
+    // One name tag follows the mother from her own birth to now. Her line ends before the baby, and the learner picks the baby's tag.
+    const tagged=q.generation==='different',still=reducedMotion(ctx.s.settings)||tagged||!!ctx.ui.misses,tag=(name,n)=>v.screenScale()<.7?String(n):name+' '+n;
     for(const [i,[mother,baby,name,line,size]] of [['adult','egg','나비',['egg','larva','pupa','adult'],[190,62]],['dog','puppy','개',['puppy','dogYoung','dog'],[180,130]]].entries()){
      const x=BX[i],gap=66,xs=[...line,baby].map((_,n)=>x+(n-line.length/2)*gap),y=510,by=y+44,last=line.length;
      v.label(x,205,i?'어미 개와 강아지':'어미 나비와 새 알',25,330);
@@ -79,11 +79,14 @@ export function renderFieldRoom(v,ctx){
      const chip=(cx,text,born)=>[v.add.graphics().fillStyle(born?0xd6ecc9:0xfff4cf).fillRoundedRect(cx-31,by-14,62,28,8).lineStyle(2,born?0x3f7a4e:0x8a6a35).strokeRoundedRect(cx-31,by-14,62,28,8),v.text(cx,by,text,16,62,born?'#21573b':'#4a3a1a')];
      const box=(cx,key)=>[v.add.graphics().fillStyle(0xfffbed,.96).fillRoundedRect(cx-29,y-29,58,58,10).lineStyle(2,0xb9a676).strokeRoundedRect(cx-29,y-29,58,58,10),v.pic(key,cx,y,key==='egg'?26:50)];
      line.forEach((key,n)=>box(xs[n],key));chip(xs[0],tag(name,1));chip(xs[last-1],tag(name,1));
-     child.push(...box(xs[last],baby),...chip(xs[last],tag(name,2),true));
+     child.push(...box(xs[last],baby),...chip(xs[last],tagged?tag(name,2):ctx.ui.lock?tag(name,1):'?',tagged));
+     if(!tagged)target(x+98,380,170,170,'baby',(i?'강아지':'새 알')+'에게 이름표 달기');if(i)v.lookAt('birth-line',(xs[0]+xs[last])/2,532,xs[last]-xs[0]+66,104);
      draw(still?1:0);
      if(!still){child.forEach(o=>o.setAlpha(0));const t={v:0};v.tweens.add({targets:t,v:1,duration:1500,delay:400,ease:'Sine.easeInOut',onUpdate:()=>draw(t.v),onComplete:()=>v.tweens.add({targets:child,alpha:1,duration:450})});}
     }
-    v.label(640,640,'어미의 이름표 줄은 아기에게 이어지지 않아.\n아기는 새 이름표를 달아.',24,900);
+    if(tagged){const said=v.label(640,640,'어미의 이름표 줄은 아기에게 이어지지 않아.\n아기는 새 이름표를 달아.',24,900);said.y=Math.max(640,592+said.height/2);return;}
+    ctx.ui.birthTags??=Math.random()<.5?[1,2]:[2,1];
+    ctx.ui.birthTags.forEach((n,i)=>v.draggable(tagShape(String(n),540+i*200,655),'birth-tag',{n},n+'번 이름표 옮기기'));
     return;
    }
    v.label(BX[0],205,reused?'나비의 숲에서 본 나비':'나비의 시간',25,345);v.label(BX[1],205,'개의 시간',26,300);

@@ -430,7 +430,7 @@ function flowAfter(ms,stillValid,fn){clearTimeout(flowTimer);const chapter=s.fie
 function autoFlow(type){
  const f=s.field,c=f.active,phase=roomPhase(f);
  // The last day of the seed experiment stays on screen briefly, then the comparison page opens.
- if(observationHeld(f)){flowAfter(3000,()=>observationHeld(s.field),()=>{releaseObservation(s.field);Object.assign(ui,{guide:false,message:'',pending:false,hintLevel:0});audio.playSfx('success');render();ctx.scene?.refresh();});return;}
+ if(observationHeld(f)){flowAfter(phase==='animal-birth'?5000:3000,()=>observationHeld(s.field),()=>{releaseObservation(s.field);Object.assign(ui,{guide:false,message:'',pending:false,hintLevel:0});audio.playSfx('success');render();ctx.scene?.refresh();});return;}
  // The water experiment starts once the learner has both watered B and chosen a prediction.
  if(c===1&&phase==='design'&&['seed-predict','seed-condition'].includes(type)){const r=f.chapters[1].rounds[f.chapters[1].round];if(r.prediction&&r.b.water&&r.b.warm)flowAfter(2200,()=>true,()=>act('seed-run'));return;}
  // Finishing a region's evidence for the first time goes straight to its reward.
@@ -471,6 +471,7 @@ function pickGuide(d){const q=s.field.chapters[s.field.active],tool={water:'물�
  :d.kind==='seed-reason'?[(d.reason==='water'?'물':'온도')+' 꼬리표','싹이 난 화분을 눌러 붙여 줘.']
  :d.kind==='care-tool'?[tool[d.tool],'돌볼 화분을 눌러 줘.']
  :d.kind==='line'?['이름표 줄','아래 두 그림 가운데 하나에 이어 줘.']
+ :d.kind==='birth-tag'?[d.n+'번 이름표','아기를 눌러 달아 줘.']
  :d.kind==='tag'?[(d.plant==='apple'?'A-01':'B-01')+' 이름표',(d.plant==='apple'?'사과나무':'봉선화')+'를 눌러 붙여 줘.']
  :d.kind==='sort'?[(SORT_CARDS.find(c=>c.id===d.card)?.name||'생물')+' 카드','알맞은 상자를 눌러 줘.']
  :d.kind==='record'?[(fieldRecords(s.field).find(r=>r.id===d.id)?.title||'이')+' 기록','기록판의 같은 장소 칸에 놓아 줘.']
@@ -491,6 +492,8 @@ function drop(data){const {kind,target}=data,q=s.field.chapters[s.field.active];
  else if(kind==='symptom'&&['dry','pale'].includes(target)){type='care-pin';p={symptom:target};}
  else if(kind==='care-tool'&&target==='plant'){const t=q.cases?.[q.case];if(startCare(t,data.tool))return;type='care-tool';p={tool:data.tool};}
  else if(kind==='tag'&&target==='plant-'+data.plant){type='plant-tag';p={plant:data.plant};}
+ // The mother wears 1, so hanging 1 on the baby says they are one and the same life.
+ else if(kind==='birth-tag'&&target==='baby'){type='animal-generation';p={answer:data.n===1?'same':'different'};}
  else if(kind==='line'&&target?.startsWith(data.plant+'-')){type='plant-classify';p={plant:data.plant,answer:target.slice(data.plant.length+1)};}
  else if(kind==='sort'&&target?.startsWith('sort-')){type='transfer';p={card:data.card,bin:target.slice(5)};}
  else if(kind==='record'&&target.startsWith('slot-')){type='book-record';p={id:data.id,slot:Number(target.slice(5))};}
@@ -518,7 +521,7 @@ const ctx={get s(){return s;},saveStatus:()=>G.getSaveStatus(storage),saveDraft(
   if(mode()==='room'&&s.field.active===0){showFlatObservation();return;}
   fieldRecovery('탐사 그림을 불러오지 못했어요. 저장된 탐구 기록은 그대로예요.',{retry:true,direct:mode()==='map'});return;
  }
- if(type==='map-step'){persist();return;}if(type==='footstep'){audio.playSfx('step');return;}if(type==='clock-tick'){audio.playSfx('wind');return;}if(type==='cue'){audio.playSfx(data);return;}
+ if(type==='map-step'){persist();return;}if(type==='footstep'){audio.playSfx('step');return;}if(type==='clock-tick'){audio.playSfx('wind');return;}if(type==='cue'){audio.playSfx(data);return;}if(type==='redraw'){render();return;}
  if(type==='travel-start'){if(ui.travelChapter===data.chapter&&!data.cameraChanged)return;ui.travelChapter=data.chapter;ui.guide=false;render();return;}
  if(type==='map-pan-start'){mapHandButton(true);return;}
  if(type==='travel-cancel'){if(Number.isInteger(ui.travelChapter)){ui.travelChapter=null;render();}return;}
@@ -564,7 +567,7 @@ function action(name,b){void audio.initAudio(s.audio);audio.playSfx('click');
  if(name==='sound'){const on=s.audio.bgm||s.audio.sfx||s.audio.voice;if(on){ui.previousAudio={...s.audio};s.audio.bgm=false;s.audio.sfx=false;s.audio.voice=false;}else s.audio=ui.previousAudio||{...s.audio,sfx:true,voice:true};if(!s.audio.voice){stopGuideVoice();stopVoice();}audio.updateAudio(s.audio);persist();render();return;}
  if(name==='audio-bgm'||name==='audio-sfx'||name==='audio-voice'){const k=name.slice(6);s.audio[k]=!s.audio[k];if(!s.audio.voice){stopGuideVoice();stopVoice();}audio.updateAudio(s.audio);persist();render();settings();return;}
  if(name==='guide'){if(ui.guide){closeGuide();return;}if(pointInstead())return;if(mode()==='map'&&Number.isInteger(ui.travelChapter))ctx.scene?.cancelTravel?.();ui.hintReturn=b;ui.guide=true;if(!ui.pending)ui.message='';ui.pending=false;updateGuide(true);return;}if(name==='hint-close'){closeGuide();return;}if(name==='door'||name==='door-next'){if(name==='door-next')modal.close();requestDoor(Number(b.dataset.chapter));return;}if(name==='step'){ctx.scene?.step(Number(b.dataset.x),Number(b.dataset.y));return;}
- if(name==='next'){if(mode()==='map'){const c=FIELD_CHAPTERS.findIndex((_,i)=>!s.field.completed.includes(i)&&fieldUnlocked(s.field,i));if(c<0)dialogs.story();else requestDoor(c);return;}if(previewOriginal){const chapter=s.field.active,phase=stageProgress(chapter,roomPhase(s.field),true).nextPhase;if(phase){s.field=previewFieldForPhase(s.field,chapter,phase);Object.assign(ui,{selection:null,play:false,autoPlay:false,guide:false,message:'',lock:null});render();ctx.scene?.refresh();}else if(chapter<4){s.field=previewFieldForPhase(s.field,chapter+1,stageProgress(chapter+1,'',true).firstPhase);view('room');}else view('map');return;}const next=roomUI(s,ui).nextAction;if(next==='complete'){completeChapter();return;}if(next==='hint'){if(pointInstead())return;ui.hintReturn=b;ui.message='';ui.guide=true;updateGuide(true);pointHint();return;}if(next==='story-info'){dialogs.storyInfo();return;}if(next==='tower-start'){
+ if(name==='next'){if(mode()==='map'){const c=FIELD_CHAPTERS.findIndex((_,i)=>!s.field.completed.includes(i)&&fieldUnlocked(s.field,i));if(c<0)dialogs.story();else requestDoor(c);return;}if(previewOriginal){const chapter=s.field.active,phase=stageProgress(chapter,roomPhase(s.field),true).nextPhase;if(phase){s.field=previewFieldForPhase(s.field,chapter,phase);Object.assign(ui,{selection:null,play:false,autoPlay:false,guide:false,message:'',life:null,lock:null});render();ctx.scene?.refresh();}else if(chapter<4){s.field=previewFieldForPhase(s.field,chapter+1,stageProgress(chapter+1,'',true).firstPhase);view('room');}else view('map');return;}const next=roomUI(s,ui).nextAction;if(next==='complete'){completeChapter();return;}if(next==='hint'){if(pointInstead())return;ui.hintReturn=b;ui.message='';ui.guide=true;updateGuide(true);pointHint();return;}if(next==='story-info'){dialogs.storyInfo();return;}if(next==='tower-start'){
   const start=ctx.scene?.startTower;if(!start||b.disabled)return;b.disabled=true;start();return;
  }if(next==='observation-done'){releaseObservation(s.field);Object.assign(ui,{guide:false,message:'',pending:false,hintLevel:0});audio.playSfx('success');render();ctx.scene?.refresh();return;}act(next);return;}
  if(name==='map-fit'){if(mode()!=='map')return;ui.mapOverview=!ui.mapOverview;ctx.scene?.setMapOverview?.(ui.mapOverview);render();return;}if(name==='map-hand'){if(mode()!=='map')return;if(ui.mapOverview){ui.mapOverview=false;ctx.scene?.setMapOverview?.(false);}ui.mapHand=!ui.mapHand;ctx.scene?.setMapHand?.(ui.mapHand);render();return;}if(name==='autoplay'){ui.autoPlay=!ui.autoPlay;render();if(ui.autoPlay)ctx.scene?.autoPlay?.();return;}if(name==='film-play'){ui.play=!ui.play;render();ctx.scene?.refresh();return;}if(name==='cross-section'){ui.crossSection=!ui.crossSection;ctx.scene?.refresh();return;}
@@ -602,7 +605,7 @@ document.addEventListener('input',e=>{
   const status=modal.querySelector('[data-draft-status]');if(status)status.textContent='초안 보관됨 · 제출은 「설명 기록」을 눌러 줘.';
  }
 });
-document.addEventListener('change',e=>{const b=e.target;if(b.matches('[data-preview-phase]')&&previewOriginal){s.field=previewFieldForPhase(s.field,s.field.active,b.value);Object.assign(ui,{selection:null,play:false,autoPlay:false,guide:false,lock:null});render();ctx.scene?.refresh();return;}if(b.dataset.time)act(b.dataset.time,b.dataset.time==='animal-time'?{animal:b.dataset.animal,step:Number(b.value)}:b.dataset.time==='season'?{step:Number(b.value)}:{day:Number(b.value)});});
+document.addEventListener('change',e=>{const b=e.target;if(b.matches('[data-preview-phase]')&&previewOriginal){s.field=previewFieldForPhase(s.field,s.field.active,b.value);Object.assign(ui,{selection:null,play:false,autoPlay:false,guide:false,life:null,lock:null});render();ctx.scene?.refresh();return;}if(b.dataset.time)act(b.dataset.time,b.dataset.time==='animal-time'?{animal:b.dataset.animal,step:Number(b.value)}:b.dataset.time==='season'?{step:Number(b.value)}:{day:Number(b.value)});});
 document.addEventListener('input',e=>{if(e.target.id==='bgm-volume'){s.audio.volume=Number(e.target.value)/100;audio.updateAudio(s.audio);$('bgm-volume-value').textContent=e.target.value+'%';persist();}
  if(e.target.id==='sfx-volume'){s.audio.sfxVolume=Number(e.target.value)/100;audio.updateAudio(s.audio);$('sfx-volume-value').textContent=e.target.value+'%';persist();}});
 modal.addEventListener('toggle',e=>{const detail=e.target;if(detail instanceof HTMLDetailsElement&&detail.open&&detail.classList.contains('settings-section')){for(const sibling of detail.parentElement.children)if(sibling!==detail&&sibling instanceof HTMLDetailsElement)sibling.open=false;}},true);

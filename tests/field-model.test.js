@@ -89,7 +89,7 @@ test('butterfly observation requires four lens sightings and four close-ups befo
   assert.equal(roomPhase(field),'film-reason');
   assert.equal(fieldAction(field,'generation',{target:'next-egg'}).ok,false);
   const wrong=fieldAction(field,'film-reason',{clue:'adult'});
-  assert.equal(wrong.ok,false);assert.match(wrong.message,/날개나 더듬이가 보여\?/);
+  assert.equal(wrong.ok,false);assert.match(wrong.message,/바로 전에는 어떤 모습이었어\?/);assert.equal(field.chapters[0].stageReason,'');
   assert.equal(roomPhase(restoreField(JSON.stringify(field))),'film-reason');
   act(field,'film-reason',{clue:'pupa'});assert.equal(roomPhase(field),'generation');
   assert.equal(roomPhase(restoreField(JSON.stringify(field))),'generation');
@@ -151,7 +151,12 @@ test('animal clocks are independent and next generation is not the same individu
   act(field,'animal-time',{animal:'butterfly',step:3});assert.equal(field.chapters[3].animals.dog.step,0);
   assert.equal(fieldAction(field,'animal-generation',{answer:'different'}).ok,false);
   for (const animal of ['butterfly','dog']) for (const step of [0,animal === 'butterfly' ? 3 : 2]) {act(field,'animal-time',{animal,step});act(field,'animal-photo',{animal});}
-  act(field,'animal-generation');assert.equal(field.chapters[3].generation,'different');
+  // Moving on without an answer, or with the mother's own number, leaves nothing behind.
+  for(const p of [{},{answer:'same'}]){assert.equal(fieldAction(field,'animal-generation',p).ok,false);assert.equal(field.chapters[3].generation,'');}
+  assert.notEqual(roomUI({field},{}).nextAction,'animal-generation');
+  act(field,'animal-generation',{answer:'different'});assert.equal(field.chapters[3].generation,'different');
+  holdObservation(field,'animal-birth','animal-generation');assert.equal(roomPhase(field),'animal-birth');assert.match(roomUI({field},{}).objective,/새로 태어난/);
+  releaseObservation(field);assert.equal(roomPhase(field),'tags');
   for (const plant of ['apple','balsam']) act(field,'plant-tag',{plant});
   act(field,'season',{step:4});
   for (const plant of ['apple','balsam']) act(field,'season-photo',{plant});

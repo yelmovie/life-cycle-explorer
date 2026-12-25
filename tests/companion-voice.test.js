@@ -26,6 +26,8 @@ test('while the life play has no leaf to pick, Doto only points at what can be p
  const items=(...labels)=>labels.map(label=>({label}));
  assert.equal(onlyPoints('film-reason',items('시간 바퀴 돌리기')),true);assert.match('시간 바퀴 돌리기',hintTarget('film-reason'));
  assert.equal(onlyPoints('film-reason',items('시간 바퀴 돌리기','잎을 먹이로 주기')),false);
+ // Once the butterfly is out, Doto points at the four pictures and names none of them.
+ assert.equal(onlyPoints('film-reason',items('알 고르기','애벌레 고르기','번데기 고르기','어른벌레 고르기')),true);for(const {label} of items('알 고르기','번데기 고르기'))assert.match(label,hintTarget('film-reason'));
  assert.equal(onlyPoints('generation',items('새 잎')),false);
  assert.equal(onlyPoints('generation',items('새 알')),true);assert.match('새 알',hintTarget('generation'));
  assert.equal(onlyPoints('grow',items('시간')),false);

@@ -122,6 +122,8 @@ export async function runPlay({input,output,defaultUrl}){
    const wheel=async n=>{for(let i=0;i<n;i++){await press('시간 바퀴 돌리기');await pause(350);}await pause(900);},leaf=async()=>{await press('잎을 먹이로 주기');await pause(2600);};
    await wheel(3);await wheel(4);assert.equal((await field(0)).stageReason,'');checks.push('hungry-caterpillar-waits');
    for(let i=0;i<3;i++)await leaf();await wheel(3);await leaf();assert.equal((await field(0)).stageReason,'');checks.push('pupa-does-not-eat');await wheel(5);
+   await waitObjective('나비가 되기 바로 전에 잎을 먹지 않고 가만히 있던 모습은?');await snap('02-life-question');await press('애벌레 고르기');await snap('02-life-question-locked');
+   await lookAgain(()=>press('번데기 고르기'),async()=>assert.equal((await field(0)).stageReason,''));await press('번데기 고르기');assert.equal((await field(0)).stageReason,'pupa');checks.push('waiting-body-is-asked');
    await waitObjective('나비를 새 잎으로 날려 다음 세대를 이어 줘.');await snap('02-generation');await press('새 잎');await pause(4500);
    assert.equal((await field(0)).generation,'');checks.push('new-egg-waits-for-the-learner');await snap('02-life-order');await press('새 알');
    await finished(0);await concept(0);await nextZone(0);
@@ -168,7 +170,10 @@ export async function runPlay({input,output,defaultUrl}){
    await finished(2);await concept(2);await nextZone(2);
   }
   if(start<=3){ // 사계절 정원: 동물의 다음 세대, 이름표로 겨울·다음 봄 추적, 한해살이·여러해살이
-   await waitObjective('어미의 이름표 줄이 아기 앞에서 어떻게 되는지 봐.');await click('#next');assert.equal((await field(3)).generation,'different');checks.push('birth-watched');
+   await waitObjective('같은 생명은 이름표 숫자도 같아. 아기한테는 몇 번을 달아 줄까?');await pause(2600);await snap('05-birth');
+   const hang=async n=>{await press(n+'번 이름표 옮기기');await press('강아지에게 이름표 달기');};
+   await hang(1);await snap('05-birth-locked');await lookAgain(()=>hang(2),async()=>assert.equal((await field(3)).generation,''));
+   await hang(2);assert.equal((await field(3)).generation,'different');await snap('05-birth-tagged');checks.push('baby-tag-is-chosen');
    await waitObjective('두 식물에 이름표를 달아 첫봄 모습을 기록해 줘.');
    await press('A-01 이름표 옮기기');await press('사과나무 이름표');await press('B-01 이름표 옮기기');await press('봉선화 이름표');
    await waitObjective('새봄의 식물은 어디에서 왔을까? 이름표 줄을 이어 줘.');await snap('05-seasons');
