@@ -36,6 +36,9 @@ const HINTS={
  discovery:['화면에서 새 단서를 찾아 네가 배운 방법을 써 봐.','연결하거나 표시한 다음 발견 기록을 남겨 줘.'],
  ready:['기록을 모두 모았어! 오른쪽에서 보상을 받아.','발견 영상으로 네 탐구 개념을 다시 볼 수 있어.'],
 };
+// On these pages the first hint says what the title already asks, so after two misses Doto opens on the second clue.
+const TITLE_ECHO=['symptom','care','care-compare','transfer','tower-evidence'];
+export const missHintLevel=phase=>TITLE_ECHO.includes(phase)?1:0;
 const recordedHint=(key,index)=>({key:key+'-'+index,text:HINTS[key][index]});
 export function companionLine(phase,level=0){
  if(phase==='search')return {key:'',text:LENS_HINTS[Math.min(level,LENS_HINTS.length-1)]};

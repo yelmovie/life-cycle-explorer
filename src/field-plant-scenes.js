@@ -196,7 +196,7 @@ export function renderPlantRoom(v,ctx,phase){
    dial(1070,397,day,7,'seed-day');
    if(r.photos.length)label(v.screenScale()<.7?1092:1065,v.screenScale()<.7?640:582,`노트에 남은 날\n${r.photos.map(n=>n+'일').join(' · ')}`,21,275);
    // The roomy picture strip says 「같음」 on each card; the small layout shows names only, so it keeps the sentence.
-   if(v.screenScale()>=.7)v.text(650,190,'씨앗 종류와 환경에 따라 싹트는 때가 달라.'+(v.screenScale()<.9?' 두 화분의 빛·공기·흙·콩 수는 같아.':''),20,1080);
+   if(v.screenScale()>=.7)label(650,190,'씨앗 종류와 환경에 따라 싹트는 때가 달라.'+(v.screenScale()<.9?' 두 화분의 빛·공기·흙·콩 수는 같아.':''),20,1080);
   }
   if(phase==='seed-next')label(640,715,'물을 주고 22°C에 둔 콩에서 싹이 났어.\n다음에는 다른 조건을 하나만 바꿔 보자.',24,850);
   return true;
@@ -255,7 +255,7 @@ export function renderPlantRoom(v,ctx,phase){
   tool('lamp',970,460,'care-tool',{tool:'light'},'빛으로 돌보기',110);
   button(350,575,250,'알맞게 물 주기',()=>ctx.emit('drop',{kind:'care-tool',tool:'water',target:'plant'}));
   button(970,575,250,'빛이 드는 곳으로',()=>ctx.emit('drop',{kind:'care-tool',tool:'light',target:'plant'}));
-  label(655,657,q.case?'잰 결과에 맞는 돌봄을 골라 줘.':'시든 모습만 보고 정하지 말고, 물·빛을 잰 결과를 비교해 줘.',23,830);
+  label(655,v.screenScale()<.7?700:657,q.case?'잰 결과에 맞는 돌봄을 골라 줘.':'시든 모습만 보고 정하지 말고, 물·빛을 잰 결과를 비교해 줘.',23,830);
  }
  if(phase==='care-after'){
   dial(1070,478,r.day,2,'care-day',labels);

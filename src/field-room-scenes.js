@@ -29,7 +29,7 @@ export function renderFieldRoom(v,ctx){
  // One plant's year as small photos on a tag line. An unbroken line means the
  // same plant lived on; for balsam the line breaks into a seed arrow before the
  // new B-02 sprout, so a new generation is visible, not just told.
- const yearStrip=(id,x,y,steps,{current=-1,shown=()=>true,gap=70}={})=>{
+ const yearStrip=(id,x,y,steps,{current=-1,shown=()=>true,gap=70,endsOnly=false}={})=>{
   const apple=id==='apple',arts=apple?APPLES:BALSAMS,xs=steps.map((_,i)=>x+(i-(steps.length-1)/2)*gap),by=y+44,line=v.add.graphics();
   for(let i=0;i<steps.length-1;i++){
    // How the next spring joins the line is what the learner works out, so it stays open until then.
@@ -43,6 +43,8 @@ export function renderFieldRoom(v,ctx){
    v.add.graphics().fillStyle(0xfffbed,.96).fillRoundedRect(sx-27,y-27,54,54,10).lineStyle(on?4:2,on?0xd39b36:0xb9a676).strokeRoundedRect(sx-27,y-27,54,54,10);
    if(!shown(n)){v.text(sx,y,'?',24,40,'#8a7a55');return;}
    v.pic(arts[n],sx,y,48,48);
+   // On a phone neighbouring tags would run together, so only the first and last are drawn.
+   if(endsOnly&&i>0&&i<steps.length-1)return;
    const chip=n===4&&!q.classifications[id]?'?':apple?'A-01':n===4?'B-02':n===3?'씨앗':'B-01',seed=!apple&&n===3,born=!apple&&n===4&&!!q.classifications[id];
    v.add.graphics().fillStyle(born?0xd6ecc9:seed?0xf6e2c8:0xfff4cf).fillRoundedRect(sx-27,by-12,54,24,8).lineStyle(2,born?0x3f7a4e:0x8a6a35).strokeRoundedRect(sx-27,by-12,54,24,8);
    v.text(sx,by,chip,15,52,born?'#21573b':seed?'#7a3f1c':'#4a3a1a');
@@ -54,8 +56,8 @@ export function renderFieldRoom(v,ctx){
   const rays=v.pic('rewardRays',800,360,520).setAlpha(.85);
   const reward=v.pic(art,800,360,280);v.shadow(800,510,260);
   if(!reducedMotion(ctx.s.settings))v.tweens.add({targets:rays,angle:360,duration:24000,repeat:-1});
-  v.label(800,560,FIELD_CHAPTERS[c].reward,38,530);v.text(800,620,FIELD_CHAPTERS[c].use,24,530);
-  if(questReady(f,c))v.label(800,678,'✓ '+DISCOVERY_MISSIONS[c].name+' 도장',23,600);
+  v.label(800,560,FIELD_CHAPTERS[c].reward,38,530);if(v.screenScale()>=.7)v.label(800,627,FIELD_CHAPTERS[c].use,24,530);
+  if(questReady(f,c))v.label(800,682,'✓ '+DISCOVERY_MISSIONS[c].name+' 도장',23,600);
   if(!reducedMotion(ctx.s.settings))v.tweens.add({targets:reward,y:340,duration:1300,yoyo:true,repeat:-1});return;
  }
  if(c===0){renderObservationRoom(v,ctx,phase);return;}
@@ -154,9 +156,9 @@ export function renderFieldRoom(v,ctx){
     // Centre the example strip and any sorted cards together inside the box.
     const stripW=188,total=stripW+(sorted.length?20+sorted.length*100-4:0),sx=x-total/2+stripW/2;
     v.lookAt('boxes',sx,y+6,stripW+8,92);
-    if(group==='plant')yearStrip(example,sx,y-8,[0,3,4],{gap:64});
+    if(group==='plant')yearStrip(example,sx,y-8,[0,3,4],{gap:64,endsOnly:v.screenScale()<.7});
     else for(const [key,dx,size] of i?[['dog',-46,96],['puppy',46,70]]:[['adult',-46,92],['egg',46,46]])v.pic(key,sx+dx,y+6,size);
-    if(v.screenScale()>=.7)v.text(sx,y+70,group==='plant'?example==='apple'?'예: 사과나무 A-01':'예: 봉선화 B-01 → B-02':i?'예: 개와 강아지':'예: 나비와 알',16,200,'#4a3a1a');
+    if(v.screenScale()>=.7)v.text(sx,y+70,group==='plant'?example==='apple'?'예: 사과나무':'예: 봉선화':i?'예: 개와 강아지':'예: 나비와 알',18/Math.min(1,v.screenScale()),230,'#4a3a1a');
     sorted.forEach((c,n)=>card(sx+stripW/2+20+48+n*100,y+18,c,true));
    });
    return;

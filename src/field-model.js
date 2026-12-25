@@ -74,8 +74,9 @@ export const sortCards = chapter => (chapter.deck||CORE_PLANT_CARDS).map(id => S
 const transfersDone = chapter => sortCards(chapter).every(card => chapter.transfers[card.id] === card.bin);
 // A replay replaces the kept sort only when fewer cards went astray, so the first record never gets worse.
 function keepBetterSort(field,data) {
-  const kept=field.completed.includes(3) && field.snapshots?.[3], now=data.sortMisses||0, before=kept?.sortMisses||0;
-  if (!kept || !transfersDone(data)) return '';
+  const kept=field.completed.includes(3) && field.snapshots?.[3], now=data.sortMisses, before=kept?.sortMisses;
+  // A save from before misses were counted has no number, so there is nothing to compare.
+  if (!kept || !transfersDone(data) || now===undefined || before===undefined) return '';
   if (now < before) {Object.assign(kept,copy({deck:data.deck||CORE_PLANT_CARDS,transfers:data.transfers,sortMisses:now})); return ' 지난번보다 잘했어. 이번 기록으로 바꿔 둘게.';}
   return now > before ? ' 지난 기록이 더 좋아서 그대로 둘게.' : ' 지난번만큼 잘했어.';
 }
@@ -457,7 +458,8 @@ function comparisonAction(field,data,type,p,done,fail) {
     if (!classificationsDone(data)) return fail('사과나무와 봉선화의 이름표 기록을 먼저 비교해 보자.');
     const card = SORT_CARDS.find(c => c.id === p.card);
     if (!card) return fail('분류할 생물 카드를 골라 줘.');
-    if (p.bin !== card.bin) {data.sortMisses=(data.sortMisses||0)+1; return fail(`${card.clue} 상자 속 ${card.group === 'plant' ? '이름표 줄' : '그림'}과 견줘 봐.`,'boxes');}
+    if (!Object.keys(data.transfers).length) data.sortMisses??=0;
+    if (p.bin !== card.bin) {if (data.sortMisses!==undefined) data.sortMisses+=1; return fail(`${card.clue} 상자 속 ${card.group === 'plant' ? '이름표 줄' : '그림'}과 견줘 봐.`,'boxes');}
     data.transfers[card.id] = card.bin; return done(`맞아! ${card.why}${keepBetterSort(field,data)}`);
   }
   return fail('생명의 시간을 비교할 활동을 다시 골라 줘.');
@@ -617,7 +619,7 @@ export function restoreField(raw) {
   }
   const deck=unique(array(c3.deck).filter(id => SORT_CARDS.some(card => card.id === id)));
   if (deck.length === 3 && new Set(deck.map(id => SORT_CARDS.find(card => card.id === id).group)).size === 1) comparison.deck=deck;
-  if (numberIn(c3.sortMisses,1,9999)) comparison.sortMisses=c3.sortMisses;
+  if (numberIn(c3.sortMisses,0,9999)) comparison.sortMisses=c3.sortMisses;
   if (classificationsDone(comparison)) {
     const saved = object(c3.transfers);
     // Saves from the old two-question version count as a finished sort.

@@ -198,6 +198,8 @@ export function createFieldGame(context){
    for(const item of targets){const o=this.add.graphics().lineStyle(Math.max(3,3/this.screenScale()),0x2d7550,.95).strokeRoundedRect(item.x-item.w/2-5,item.y-item.h/2-5,item.w+10,item.h+10,14).setDepth(45);this.hintMarks.push(o);if(!reducedMotion(context.s.settings))this.tweens.add({targets:o,alpha:.4,duration:500,yoyo:true,repeat:2});}
    this.time.delayedCall(4000,()=>this.hintMarks?.forEach(o=>o.destroy()));
   }
+  // Where the scene's own words are, so Doto's card can stay off them.
+  textAreas(){const areas=[],walk=o=>{if(!o.visible)return;if(o.list)o.list.forEach(walk);else if(o.type==='Text'&&o.text.trim()){const b=o.getBounds();areas.push({x:b.centerX,y:b.centerY,w:b.width,h:b.height});}};this.children.getChildren().forEach(walk);return areas;}
   // Marks a picture worth comparing again; showHint outlines it from the second miss on.
   lookAt(label,x,y,w,h){this.lookTargets.push({label,x,y,w,h});}
   showDropTargets(){this.showHint(/./,this.children.getChildren().filter(o=>o.getData?.('target')).map(o=>({x:o.x,y:o.y,w:o.width,h:o.height,label:'놓을 자리'})));}

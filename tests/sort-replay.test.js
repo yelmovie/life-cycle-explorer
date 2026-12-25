@@ -9,7 +9,7 @@ import {SORT_CARDS,CORE_PLANT_CARDS,dealCards} from '../src/field-content.js';
 function garden(sortMisses){
  const f=previewFieldForPhase({preview:true},3,'transfer');delete f.preview;delete f.previewSample;
  f.completed=[0,1,2,3];const done=f.chapters[3];done.transfers=Object.fromEntries(CORE_PLANT_CARDS.map(id=>[id,SORT_CARDS.find(c=>c.id===id).bin]));
- if(sortMisses)done.sortMisses=sortMisses;f.snapshots=Object.fromEntries([0,1,2,3].map(c=>[c,structuredClone(f.chapters[c])]));return restoreField(JSON.stringify(f));
+ if(sortMisses!==undefined)done.sortMisses=sortMisses;f.snapshots=Object.fromEntries([0,1,2,3].map(c=>[c,structuredClone(f.chapters[c])]));return restoreField(JSON.stringify(f));
 }
 function replay(f,wrong=0){
  assert.equal(fieldAction(f,'chapter-restart',{chapter:3}).ok,true);const deck=f.chapters[3].deck;
@@ -35,12 +35,18 @@ test('the first visit keeps the same three cards and a replay shows other cards 
  assert.match(roomUI({field:replay(f).f},{}).objective,/./);
 });
 test('a worse replay leaves the kept sort alone and says so; a better one replaces it',()=>{
- const worse=garden(),before=structuredClone(worse.snapshots[3]),bad=replay(worse,2);
+ const worse=garden(0),before=structuredClone(worse.snapshots[3]),bad=replay(worse,2);
  assert.match(bad.message,/지난 기록이 더 좋아서 그대로 둘게/);assert.deepEqual(bad.f.snapshots[3],before);
  const good=replay(garden(3),1);
  assert.match(good.message,/이번 기록으로 바꿔 둘게/);assert.equal(good.f.snapshots[3].sortMisses,1);assert.deepEqual(good.f.snapshots[3].deck,good.deck);
  assert.equal(fieldReady(restoreField(JSON.stringify(good.f)),3),true);
- assert.match(replay(garden()).message,/지난번만큼 잘했어/);
+ assert.match(replay(garden(0)).message,/지난번만큼 잘했어/);
+});
+test('a record from before misses were counted is kept without comparing',()=>{
+ for(const wrong of [0,2]){
+  const old=garden(),before=structuredClone(old.snapshots[3]),{f,message}=replay(old,wrong);
+  assert.doesNotMatch(message,/지난/);assert.deepEqual(f.snapshots[3],before);
+ }
 });
 test('saves without a deal, or with a damaged one, still sort the first three cards',()=>{
  for(const deck of [undefined,['rose'],['rose','frog','bean'],['x','y','z'],'rose']){

@@ -26,7 +26,7 @@ import {installBackGuard} from './back-guard.js';
 import {autoPlayable} from './field-autoplay.js';
 import {openConcept} from './field-concepts.js';
 import {openCinema} from './field-cinema.js';
-import {COMPANION_ART,companionLine,companionMapLine,companionDiscoveryLine,stageProgress,hintTarget} from './field-companion.js';
+import {COMPANION_ART,companionLine,companionMapLine,companionDiscoveryLine,stageProgress,hintTarget,missHintLevel} from './field-companion.js';
 import {REWARD_CARDS,ownedRewardCards,wonRewardCards,rewardSlotsHtml,syncRewardSlots,winRewardCard,rewardCardDue,rewardCardPending,rewardLayerOpen,watchRewardLayer} from './reward-card-set.js';
 import {configureVoice,installVoiceStop,stopVoice,voiceBusy,villainSpeaking} from './voice-lines.js';
 
@@ -107,6 +107,24 @@ function updateGuide(speak=false){
   if(speak)speakGuide(key);
   else stopGuideVoice();
  }
+ placeGuide();
+}
+// In a room Doto's card takes the first spot that covers no picture, button or scene text;
+// when every spot covers something, the one that covers least. game.css holds the spots.
+function placeGuide(){
+ if(guideBubble.hidden)return;
+ if(mode()!=='room'){delete guideBubble.dataset.spot;return;}
+ const stage=$('stage').getBoundingClientRect();
+ const drawn=[...focusItems,...(ctx.scene?.lookTargets||[]),...(ctx.scene?.textAreas?.()||[])].map(coordinates).filter(Boolean).map(p=>({left:stage.left+p.left-p.w/2,top:stage.top+p.top-p.h/2,right:stage.left+p.left+p.w/2,bottom:stage.top+p.top+p.h/2}));
+ const busy=[...drawn,...[...app.querySelectorAll('.screen-nav button,#objective,#controls :is(button,input,select),#next')].map(e=>e.getBoundingClientRect())];
+ let best=null;
+ for(const spot of ['row','above','left','right']){
+  guideBubble.dataset.spot=spot;const card=guideBubble.getBoundingClientRect();
+  const cover=busy.reduce((sum,b)=>sum+Math.max(0,Math.min(card.right,b.right)-Math.max(card.left,b.left))*Math.max(0,Math.min(card.bottom,b.bottom)-Math.max(card.top,b.top)),Math.max(0,-card.top)*card.width);
+  if(!best||cover<best.cover)best={spot,cover};
+  if(!cover)break;
+ }
+ guideBubble.dataset.spot=best.spot;
 }
 
 function canResumeRoom(){return s.resumeRoom&&fieldUnlocked(s.field,s.field.active);}
@@ -270,7 +288,7 @@ function syncLayout(){
   const scale=ctx.scene?.game?.scale,width=Math.round(host.clientWidth),height=Math.round(host.clientHeight);
   if(scale&&width>0&&height>0&&(scale.gameSize.width!==width||scale.gameSize.height!==height))scale.setParentSize(width,height);
   else ctx.scene?.syncInsets?.();
-  positionFocus();
+  positionFocus();placeGuide();
  });
 }
 const layoutObserver=new ResizeObserver(syncLayout);for(const element of [app,$('phaser-root'),app.querySelector('.game-header'),app.querySelector('.game-footer'),$('guide-bubble')])layoutObserver.observe(element);
@@ -376,7 +394,7 @@ function autoHint(missed=false){
  if(mode()!=='room'||previewOriginal||ui.guide||ui.autoPlay||modal.open||!fieldReady||document.hidden)return;
  const phase=roomPhase(s.field),key=s.field.active+':'+phase;
  if(!missed&&(roomUI(s,ui).nextAction!=='hint'||idleHintShown===key))return;
- idleHintShown=key;ui.guide=true;updateGuide(true);ctx.scene?.showHint?.(hintTarget(phase));
+ idleHintShown=key;if(missed)ui.hintLevel=Math.max(ui.hintLevel,missHintLevel(phase));ui.guide=true;updateGuide(true);ctx.scene?.showHint?.(hintTarget(phase));
 }
 function armIdleHint(){clearTimeout(idleHintTimer);idleHintTimer=setTimeout(()=>autoHint(),15000);}
 // Runs after the scene is redrawn, or the redraw would wipe the outlines. From the second miss on a page
