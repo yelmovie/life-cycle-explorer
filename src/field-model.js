@@ -356,6 +356,8 @@ function seedAction(data,type,p,done,fail) {
   return fail('실험에서 할 활동을 다시 골라 줘.');
 }
 
+// Names for the signs a learner found on the plant. They appear only after the press, on the message and the pot.
+export const CARE_SIGNS={'dry-soil':'마른 흙','drooping-leaf':'처진 잎','pale-leaf':'옅어진 잎빛'};
 function careAction(data,type,p,done,fail) {
   const task = data.cases[data.case], expectedSymptom = task.variable === 'water' ? 'dry' : 'pale';
   if (type === 'care-next') {
@@ -371,10 +373,10 @@ function careAction(data,type,p,done,fail) {
     if (task.measured.length < 2) return fail('물과 빛을 둘 다 재 본 다음, 눈에 보이는 변화를 찾아보자.');
     const observed=p.part&&p.feature?{part:p.part,feature:p.feature}:p.symptom==='dry'?{part:'soil',feature:'dry-soil'}:p.symptom==='pale'?{part:'leaf',feature:'pale-leaf'}:null;
     const valid=observed&&(task.variable==='water'?(observed.part==='soil'&&observed.feature==='dry-soil'||observed.part==='leaf'&&observed.feature==='drooping-leaf'):observed.part==='leaf'&&observed.feature==='pale-leaf');
-    if(!valid)return fail('물기와 빛을 잰 카드를 다시 읽어 봐. 네가 고른 곳과 이어지는 카드가 있어?','meters');
+    if(!valid)return fail('건강한 화분의 같은 곳과 나란히 견줘 봐. 정말 달라 보여?','pots');
     task.observations||=[];if(!task.observations.some(o=>o.part===observed.part&&o.feature===observed.feature))task.observations.push(observed);
     task.symptom=expectedSymptom;
-    return done('관찰한 부위와 특징을 기록했어. 잎이 처진 까닭은 모습만으로 정하지 않고 물기·빛 측정과 함께 판단해.');
+    return done(`${CARE_SIGNS[observed.feature]}, 찾았어! 까닭은 모습만 보고 정하지 말고 물기·빛을 잰 결과와 함께 생각해 봐.`);
   }
   if (type === 'care-photo') {
     if (task.measured.length < 2 || !task.symptom) return fail('물과 빛을 재고 증상을 표시한 뒤 사진을 남겨 줘.');
@@ -399,7 +401,7 @@ function careAction(data,type,p,done,fail) {
     if (p.change !== careChange(task)) return fail(task.variable==='light'?'두 사진의 줄기 길이를 나란히 견줘 봐. 정말 짧아졌어?':'두 사진에서 잎을 하나씩 세어 봐. 정말 더 많아졌어?','photos');
     task.comparison=p.change;
     if(data.case===0)data.case=1;
-    return done(task.variable==='light'?'줄기는 그대로였고 새잎이 더 초록빛으로 자랐어.':'처졌던 잎이 다시 섰어. 이번에는 흙이 촉촉한 다른 화분을 살펴보자.');
+    return done(task.variable==='light'?'줄기는 그대로였고 새잎이 더 초록빛으로 자랐어.':'처졌던 잎이 다시 섰어. 이번에는 다른 화분을 살펴보자.');
   }
   return fail('화분을 돌보는 활동을 다시 골라 줘.');
 }

@@ -1,5 +1,5 @@
 import {reducedMotion} from './game-motion.js';
-import {seedObservation,careTimeLabels,seedExpectation} from './field-model.js';
+import {seedObservation,careTimeLabels,seedExpectation,CARE_SIGNS} from './field-model.js';
 import {autoPlayRoom,autoStep,autoCarry} from './field-autoplay.js';
 
 // Plant rooms keep the specimens at the same baseline. Every drag also has
@@ -39,6 +39,12 @@ export function renderPlantRoom(v,ctx,phase){
   const draw=t=>{const top=(684-476*Math.min(1,Math.max(0,t/30))-512)*s,bottom=(770-512)*s;g.clear().fillStyle(0xd23a2e).fillRect(-6*s*1.6,top,12*s*1.6,bottom-top);};
   draw(temp);const c=v.add.container(x,y,[art,g,txt]).setSize(80,h+90);
   c.setTemp=t=>{draw(t);txt.setText(Math.round(t)+'°C');return c;};return c;
+ };
+ // The glass pot already shows its roots: a big round lens over the pot enlarges the soil half of the same picture.
+ const rootLens=(key,x,y)=>{
+  const R=145,S=560,shape=v.make.graphics({add:false}).fillStyle(0xffffff).fillCircle(x,y,R);v.worldMasks.push(shape);
+  v.add.circle(x,y,R,0xfffbed).setDepth(2);v.pic(key,x,y-S*.19,S).setDepth(2).setMask(shape.createGeometryMask());
+  v.add.circle(x,y,R).setStrokeStyle(8,0xb88a3a).setDepth(2);
  };
  const check=(yes,text)=>`${yes?'✓':'○'} ${text}`;
  if(c===1&&phase==='reason'){
@@ -89,14 +95,14 @@ export function renderPlantRoom(v,ctx,phase){
   // The soil is viewed from above, inside the rim of vessel.webp.
   const soilY=337;
   // When both pots look the same (day 0), one caption between them says it once.
-  const potCaption=side=>{const o=seedObservation(r,side);return o.detail+(phase==='grow'&&ctx.ui.crossSection?'\n'+(o.level?'흙 속: 뿌리 먼저 → 줄기와 잎':'흙 속: 아직 뿌리가 보이지 않아'):'');},oneCaption=potCaption('a')===potCaption('b');
+  const potCaption=side=>{const o=seedObservation(r,side);return o.detail;},oneCaption=potCaption('a')===potCaption('b');
   for(const side of ['a','b']){
    const x=positions[side],p=r.prepared[side],state=seedObservation(r,side),cond=state.condition;
    observationMat(x,405,330,310);
    if(variable==='warm'&&cond.warm&&side==='b')v.pic('heatMat',x,505,250,150);
    label(x,240,`화분 ${side.toUpperCase()}${side==='a'?' · 그대로':' · 바꿔 보기'}`,27,325);
    if(phase==='design'&&side==='b')drop(x,405,285,290,'pot-b','화분 B에 선택한 도구 놓기');
-   if(started){fadeSpecimen('pot'+state.level,x,410,280,`seed-${q.round}-${side}`,day);if(!oneCaption||side==='a')label(oneCaption?(positions.a+positions.b)/2:x,630,potCaption(side),21,340).setDepth(3);}
+   if(started){fadeSpecimen('pot'+state.level,x,410,280,`seed-${q.round}-${side}`,day);if(phase==='grow'&&ctx.ui.crossSection)rootLens('pot'+state.level,x,410);if(!oneCaption||side==='a')label(oneCaption?(positions.a+positions.b)/2:x,630,potCaption(side),21,340).setDepth(3);}
    else{
     specimen('vessel',x,410,280);
     if(p.soil){
@@ -210,12 +216,27 @@ export function renderPlantRoom(v,ctx,phase){
   v.text(640,716,'관찰 모형이야. 실제 회복 모습과 걸리는 시간은 식물과 환경에 따라 달라.',20,970);
   return true;
  }
+ if(phase==='symptom'){
+  // A healthy pot of the same beans stands beside the troubled one. The learner presses the changed place on the
+  // picture itself; its name appears only afterwards, as a tag on the care page.
+  const sick=885,y=462,size=350;
+  for(const [x,key,name] of [[395,'pot3','건강한 화분'],[sick,frames[0],'돌볼 화분']]){
+   observationMat(x,y,400,400);v.shadow(x,y+size*.42,size*.63);v.pic(key,x,y,size);v.lookAt('pots',x,y,400,400);label(x,682,name,23,300);
+  }
+  for(const [sensor,x] of [['water',395],['light',sick]])cardText(x,218,330,56,`${sensor==='water'?'흙의 물기':'받는 빛'}: ${sensor===r.variable?'부족':'충분'}`);
+  let pinBusy=false;
+  const choose=(part,feature)=>{if(pinBusy)return;pinBusy=true;act('care-pin',{part,feature});};
+  v.click(sick,y-size*.24,size*.9,size*.46,()=>choose('leaf',isLight?'pale-leaf':'drooping-leaf'),'돌볼 화분의 잎 누르기');
+  v.click(sick,y+size*.21,size*.62,size*.42,()=>choose('soil','dry-soil'),'돌볼 화분의 흙 누르기');
+  return true;
+ }
  const pour=phase==='care'&&ctx.ui.carePour?.key===c+':'+q.case?ctx.ui.carePour:null;
  if(pour)return renderCareAction(v,ctx,pour,{frame:frames[0],observationMat,label,act,reduced}),true;
  observationMat(655,420,340,370);
  fadeSpecimen(image,655,420,350,`care-${q.case}`,level);
  drop(655,420,325,360,'plant','화분에 선택한 물·빛 도구 놓기');
- if(!['care-after','care-next'].includes(phase))label(655,225,isLight?'잎빛이 옅고 줄기가 길어졌어':'잎이 축 처졌어',27,480);
+ // Tags hang only on what the learner pressed.
+ if(phase==='care')for(const {feature} of r.observations||[]){const soil=feature==='dry-soil';label(soil?655:785,soil?505:268,'✓ '+CARE_SIGNS[feature],22,200).setDepth(4);}
  for(const [sensor,x]of [['water',350],['light',970]]){
   const measured=r.measured.includes(sensor),low=sensor===r.variable;v.lookAt('meters',x,298,255,78);
   // After care nothing is re-measured, so the reading stays labelled as before care.
@@ -226,16 +247,6 @@ export function renderPlantRoom(v,ctx,phase){
   // Either meter carried to the pot reads water and light together: one measuring step, two readings.
   for(const[x,key]of [[350,'moistureSensor'],[970,'lightSensor']])tool(key,x,490,'sensor',{sensor:'both'},'물기·빛 재는 도구를 화분으로',105);
   button(655,660,360,q.case?'이 화분도 물기·빛 재기':'물기·빛 함께 재기',()=>act('care-measure',{sensor:'both'}));
- }
- if(phase==='symptom'){
-  let pinBusy=false;
-  const choose=(part,feature)=>{if(pinBusy)return;pinBusy=true;act('care-pin',{part,feature});};
-  const leafFeature=isLight?'pale-leaf':'drooping-leaf';
-  v.drop(655,490,210,90,'care-soil','흙 · 마른 흙에 표시',()=>choose('soil','dry-soil'));
-  v.drop(655,320,250,150,'care-leaf',isLight?'잎 · 옅어진 잎빛에 표시':'잎 · 처진 잎에 표시',()=>choose('leaf',leafFeature));
-  button(350,495,250,'① 흙 · 마른 흙',()=>choose('soil','dry-soil'));
-  button(970,495,250,isLight?'② 잎 · 옅어진 잎빛':'② 잎 · 처진 잎',()=>choose('leaf',leafFeature));
-  label(655,657,q.case?'달라진 부위를 골라 줘. 원인은 측정과 함께 판단해.':'관찰한 부위와 특징을 골라 줘.\n원인은 모습만으로 정하지 않고 물기·빛 측정과 함께 판단해.',22,930);
  }
  if(phase==='care'){
   tool('watercan',350,460,'care-tool',{tool:'water'},'물로 돌보기',110);
