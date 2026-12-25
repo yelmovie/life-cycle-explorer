@@ -198,6 +198,8 @@ export function createFieldGame(context){
    for(const item of targets){const o=this.add.graphics().lineStyle(Math.max(3,3/this.screenScale()),0x2d7550,.95).strokeRoundedRect(item.x-item.w/2-5,item.y-item.h/2-5,item.w+10,item.h+10,14).setDepth(45);this.hintMarks.push(o);if(!reducedMotion(context.s.settings))this.tweens.add({targets:o,alpha:.4,duration:500,yoyo:true,repeat:2});}
    this.time.delayedCall(4000,()=>this.hintMarks?.forEach(o=>o.destroy()));
   }
+  // Marks a picture worth comparing again; showHint outlines it from the second miss on.
+  lookAt(label,x,y,w,h){this.lookTargets.push({label,x,y,w,h});}
   showDropTargets(){this.showHint(/./,this.children.getChildren().filter(o=>o.getData?.('target')).map(o=>({x:o.x,y:o.y,w:o.width,h:o.height,label:'놓을 자리'})));}
   retryAssets(){if(this.loading)return;this.failed.clear();this.assetAttempts.clear();this.assetFailure=null;this.refresh();}
   clearSceneContents(){
@@ -206,7 +208,7 @@ export function createFieldGame(context){
    // Phaser DisplayList.removeAll(true) only detaches objects and skips removal callbacks.
    // Destroy the old zones too so Phaser cannot hit them and run callbacks from the last room.
    for(const object of [...this.children.getChildren()])object.destroy();
-   this.avatar=this.foot=this.spirit=this.mapLand=this.pickMark=null;this.hintMarks=[];for(const key of this.recordTextures||[])if(this.textures.exists(key))this.textures.remove(key);this.recordTextures=[];
+   this.avatar=this.foot=this.spirit=this.mapLand=this.pickMark=null;this.hintMarks=[];this.lookTargets=[];for(const key of this.recordTextures||[])if(this.textures.exists(key))this.textures.remove(key);this.recordTextures=[];
    for(const mask of this.worldMasks||[])mask.destroy();this.worldMasks=[];
    if(this.lensMask){this.lensMask.destroy();this.lensMask=null;}
   }

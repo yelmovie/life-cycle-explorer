@@ -139,7 +139,7 @@ export function renderObservationRoom(v,ctx,phase){
    const x=300+i*225;v.paper(x,322,198,250);
    v.pic(id,x,300,id==='egg'?150/3:150,176);
    v.label(x,415,(i+1)+' '+FORM_NAMES[id],22,190);
-   if(id===STAGE_REASON_FORM)v.add.graphics().lineStyle(6,0xd39b36,1).strokeRoundedRect(x-106,190,212,264,22);
+   if(id===STAGE_REASON_FORM){v.lookAt('gold',x,322,212,264);v.add.graphics().lineStyle(6,0xd39b36,1).strokeRoundedRect(x-106,190,212,264,22);}
   });
   v.label(640,505,`금색 테두리 사진은 ${FORM_NAMES[STAGE_REASON_FORM]}야.`,25,900);
   ['adult',STAGE_REASON_FORM,'larva'].forEach((form,i)=>button(270+i*370,596,340,64,'단서: '+trait(form),()=>act('film-reason',{clue:form})));

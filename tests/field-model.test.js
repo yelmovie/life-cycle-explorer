@@ -89,7 +89,7 @@ test('butterfly observation requires four lens sightings and four close-ups befo
   assert.equal(roomPhase(field),'film-reason');
   assert.equal(fieldAction(field,'generation',{target:'next-egg'}).ok,false);
   const wrong=fieldAction(field,'film-reason',{clue:'adult'});
-  assert.equal(wrong.ok,false);assert.match(wrong.message,/어른벌레/);
+  assert.equal(wrong.ok,false);assert.match(wrong.message,/날개나 더듬이가 보여\?/);
   assert.equal(roomPhase(restoreField(JSON.stringify(field))),'film-reason');
   act(field,'film-reason',{clue:'pupa'});assert.equal(roomPhase(field),'generation');
   assert.equal(roomPhase(restoreField(JSON.stringify(field))),'generation');

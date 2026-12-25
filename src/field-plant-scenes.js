@@ -43,7 +43,19 @@ export function renderPlantRoom(v,ctx,phase){
  const check=(yes,text)=>`${yes?'✓':'○'} ${text}`;
  if(c===1&&phase==='reason'){
   const r=q.rounds[q.round],names={a:'A만 싹이 날 거야',b:'B만 싹이 날 거야',both:'둘 다 싹이 날 거야',neither:'둘 다 싹이 안 날 거야',unsure:'아직 모르겠어'};
-  card(275,302,300,165);label(275,302,r.variable==='warm'?'두 화분 모두 물 있음\nA 5°C · B 22°C':'내 첫 예상\n'+names[r.run.prediction],24,275);
+  // Three picture cards let the learner compare A with B; in the water test they take the prediction's place after a miss.
+  if(r.variable==='warm'||ctx.ui.misses){
+   v.lookAt('conditions',275,302,308,165);
+   [['물','watercan','water'],['온도','thermometer','warm'],['흙','soil']].forEach(([name,art,key],i)=>{
+    const x=275+(i-1)*103,roomy=v.screenScale()>=.9;card(x,302,98,165);v.text(x,241,name,21,90);
+    for(const [side,dx] of [['a',-23],['b',23]]){
+     const on=!key||r.run[side][key],icon=v.pic(art,x+dx,298,42).setDepth(5).setAlpha(key==='water'&&!on?.28:1);
+     if(key==='warm'&&!on)icon.setTint(0x8ec5f0);
+     if(key==='water'&&on)v.add.ellipse(x+dx+15,312,9,13,0x4fa9c7).setDepth(6);
+     if(roomy)v.text(x+dx,354,side.toUpperCase()+(key?'\n'+(key==='water'?(on?'있음':'없음'):on?'22°C':'5°C'):''),17,48);
+    }
+   });
+  }else{card(275,302,300,165);label(275,302,'내 첫 예상\n'+names[r.run.prediction],24,275);}
   const days=[0,r.photos.find(d=>d>=2&&d<=4),r.photos.find(d=>d>=6)];
   days.forEach((day,i)=>{const x=590+i*235;observationMat(x,302,215,165);for(const[side,dx]of [['a',-43],['b',43]]){const frame=seedObservation({...r,day},side);v.pic('pot'+frame.level,x+dx,290,84,100);v.text(x+dx,335,side.toUpperCase(),18,60);}label(x,367,day+'일 노트 사진',20,180);});
   // One placement answers both questions: which pot sprouted, and which condition was different.
@@ -55,6 +67,7 @@ export function renderPlantRoom(v,ctx,phase){
    observationMat(x,575,300,190);
    v.pic('pot'+frame.level,x,560,110,130);
    v.text(x,648,`화분 ${side.toUpperCase()} · ${lastDay}일`,20,260);
+   v.lookAt('pots',x,575,300,190);
    if(!done)drop(x,575,300,190,'reason-'+side,`화분 ${side.toUpperCase()}에 꼬리표 붙이기`);
   }
   if(done){
@@ -187,7 +200,7 @@ export function renderPlantRoom(v,ctx,phase){
  if(phase==='care-compare'||phase==='care-next'){
   for(const [index,x] of [[0,434],[2,846]]){
    observationMat(x,411,365,352);label(x,260,labels[index],25,318);
-   specimen(frames[index],x,422,252);
+   specimen(frames[index],x,422,252);v.lookAt('photos',x,411,365,352);
   }
   if(phase==='care-compare'){
    const choices=isLight?[['shorter-stem','길어진 줄기가 짧아졌어'],['green-leaves','새로 자란 잎이 더 초록빛이야']]:[['more-leaves','잎의 수가 더 많아졌어'],['upright-leaves','축 처졌던 잎이 다시 섰어']];
@@ -204,7 +217,7 @@ export function renderPlantRoom(v,ctx,phase){
  drop(655,420,325,360,'plant','화분에 선택한 물·빛 도구 놓기');
  if(!['care-after','care-next'].includes(phase))label(655,225,isLight?'잎빛이 옅고 줄기가 길어졌어':'잎이 축 처졌어',27,480);
  for(const [sensor,x]of [['water',350],['light',970]]){
-  const measured=r.measured.includes(sensor),low=sensor===r.variable;
+  const measured=r.measured.includes(sensor),low=sensor===r.variable;v.lookAt('meters',x,298,255,78);
   // After care nothing is re-measured, so the reading stays labelled as before care.
   cardText(x,298,255,78,`${sensor==='water'?'흙의 물기':'받는 빛'}${after&&measured?' · 돌봄 전':''}\n${measured?(low?'부족':'충분'):'도구로 재어 봐'}`);
  }

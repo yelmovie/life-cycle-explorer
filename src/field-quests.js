@@ -25,7 +25,7 @@ export function applyQuest(field,payload={}){
  if(c===0){
   const expected=step===0?'larva':'adult';
   if(p.kind==='connect'){
-   if(p.target!==expected)return fail(step===0?'도토는 잎을 먹는 모습을 관찰했대. 알과 번데기는 먹이를 먹지 않아.':'도토는 번데기에서 나온 뒤 날개를 펼치는 모습을 보았대. 날개가 있는 모습을 찾아보자.');
+   if(p.target!==expected)return fail(step===0?'도토의 메모를 다시 읽어 봐. 네가 고른 모습에 잎을 갉아 먹을 입이 있어?':'도토의 메모를 다시 읽어 봐. 네가 고른 모습에 펼칠 날개가 있어?');
    e.target=expected;
   }else if(p.kind==='record'){
    if(e.target!==expected)return fail('먼저 흔적과 생물을 연결한 뒤 발견 기록을 눌러 줘.');
@@ -34,17 +34,17 @@ export function applyQuest(field,payload={}){
  }else if(c===1){
   if(step===0){
    if(p.kind==='repair'){
-    if(p.setting!=='warm')return fail('물을 알아보는 실험이야. A는 물 없음으로 두고, 두 화분의 온도를 같게 맞춰 줘.');
+    if(p.setting!=='warm')return fail('그러면 A와 B의 물이 같아져. 물의 힘을 알아보는 실험이 될까? 두 화분 아래 글자를 견줘 봐.');
     e.aWarm=true;
    }else if(p.kind==='verify'){
-    if(!e.aWarm)return fail('지금은 물과 온도 두 조건이 달라. A의 온도를 B와 같게 먼저 고쳐 줘.');
+    if(!e.aWarm)return fail('두 화분 아래 글자를 견줘 봐. 서로 다른 것이 몇 가지야?');
     e.verified=true;
    }else return fail('화분 A의 조건 버튼을 눌러 물만 다르게 남겨 줘.');
   }else if(p.kind==='check'){
    if(!['water','temperature','time'].includes(p.clue))return fail('물·온도·관찰 기간 세 단서를 확인해 줘.');
    e.checks=[...new Set([...(e.checks||[]),p.clue])];
   }else if(p.kind==='decide'){
-   if(p.choice!=='observe')return fail('아직 싹이 안 보인다고 죽었다고 단정할 수 없어. 조건과 기간을 확인하며 관찰을 이어 가자.');
+   if(p.choice!=='observe')return fail('오른쪽 단서 세 가지를 다시 봐. 싹이 날 시간이 충분했을까?');
    if(!['water','temperature','time'].every(x=>e.checks?.includes(x)))return fail('먼저 물·온도·관찰 기간 세 단서를 모두 눌러 확인해 줘.');
    e.decision='observe';
   }else return fail('아직 안 보이는 싹을 판단하기 전에 세 단서를 확인해 줘.');
@@ -53,11 +53,11 @@ export function applyQuest(field,payload={}){
    if(!['water','light'].includes(p.clue))return fail('물과 빛의 측정 결과를 각각 확인해 줘.');
    e.checked=[...new Set([...(e.checked||[]),p.clue])];
   }else if(step===0&&p.kind==='decide'){
-   if(p.choice!=='keep')return fail('물과 빛이 충분해. 더 주기보다 지금 물과 빛을 그대로 두고 상태를 관찰하자. 물이 너무 많아도 좋지 않아.');
+   if(p.choice!=='keep')return fail('흙의 물기를 잰 결과를 다시 읽어 봐. 물이 모자란 화분일까?');
    if(!['water','light'].every(x=>e.checked?.includes(x)))return fail('물기와 빛을 잰 결과를 먼저 눌러 확인해 줘.');
    e.decision='keep';
   }else if(step===1&&p.kind==='mark'){
-   if(p.spot!=='new-leaf')return fail('이미 길어진 줄기가 짧아지는 것은 아니야. 새로 나오는 잎의 색을 비교해 줘.');
+   if(p.spot!=='new-leaf')return fail('두 사진의 줄기 길이를 나란히 견줘 봐. 달라진 곳이 거기 맞아?');
    e.spot='new-leaf';
   }else if(step===1&&p.kind==='record'){
    if(e.spot!=='new-leaf')return fail('오른쪽 화분에서 새로 자란 잎을 먼저 찾아 눌러 줘.');
@@ -65,7 +65,7 @@ export function applyQuest(field,payload={}){
   }else return fail('물·빛을 잰 결과와 새잎을 차례로 살펴보자.');
  }else if(c===3){
   if(step===0&&p.kind==='track'){
-   if(p.mark!=='A-01')return fail('크기나 잎 모양보다 지난해 붙인 A-01 이름표가 이어지는지 확인해 봐.');
+   if(p.mark!=='A-01')return fail('왼쪽 지난봄 이름표를 다시 읽어 봐. 네가 고른 식물의 이름표와 글자가 같아?');
    e.mark='A-01';
   }else if(step===0&&p.kind==='record'){
    if(e.mark!=='A-01')return fail('지난해와 같은 A-01 이름표를 먼저 이어 줘.');

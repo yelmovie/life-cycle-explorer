@@ -98,6 +98,7 @@ export function renderFieldRoom(v,ctx){
    // Each plant's year sits under its easel, so last year and this year are compared side by side.
    const shown=id=>n=>n<=step||q.plantPhotos.includes(`${id}-${n}`);
    yearStrip('apple',452,525,[0,1,2,3,4],{current:step,shown:shown('apple')});yearStrip('balsam',825,525,[0,1,2,3,4],{current:step,shown:shown('balsam')});
+   v.lookAt('line-apple',452,539,344,92);v.lookAt('line-balsam',825,539,344,92);
    dayDial('seasonCompass',1115,470,step,4,'season',{},seasons);
    // The season dial runs by itself and #objective carries the question, so the canvas adds no sentence here.
    if(phase!=='seasons')for(const [id,x,name] of [['apple',452,'사과나무'],['balsam',825,'봉선화']]){
@@ -129,7 +130,7 @@ export function renderFieldRoom(v,ctx){
     const example=bin==='many'?'apple':'balsam',sorted=cards.filter(c=>q.transfers[c.id]===bin);
     // Centre the example strip and any sorted cards together inside the box.
     const stripW=188,total=stripW+(sorted.length?20+sorted.length*100-4:0),sx=x-total/2+stripW/2;
-    yearStrip(example,sx,y-8,[0,3,4],{gap:64});
+    yearStrip(example,sx,y-8,[0,3,4],{gap:64});v.lookAt('boxes',sx,y+6,stripW+8,92);
     v.text(sx,y+70,example==='apple'?'예: 사과나무 A-01':'예: 봉선화 B-01 → B-02',16,200,'#4a3a1a');
     sorted.forEach((c,n)=>card(sx+stripW/2+20+48+n*100,y+18,c,true));
    });

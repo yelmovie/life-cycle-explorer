@@ -114,7 +114,7 @@ function view(next){
  if(next==='room'){s.resumeRoom=true;armIdleHint();}
  if(next!=='map')clearEncounters();
  audio.setMusicTheme('main');s.fieldView=next;
- Object.assign(ui,{selection:null,guide:false,message:'',play:false,autoPlay:false,mapHand:false,travelChapter:null,hintLevel:0,hintReturn:null,dial:null,carePour:null,crossSection:false,plantFrames:null,waterFx:false,tempFx:false});
+ Object.assign(ui,{selection:null,guide:false,message:'',play:false,autoPlay:false,mapHand:false,travelChapter:null,hintLevel:0,hintReturn:null,dial:null,carePour:null,crossSection:false,plantFrames:null,waterFx:false,tempFx:false,misses:0});
  clearTimeout(statusTimer);$('status').classList.remove('visible');
  // Stop the old room's inputs and hide its canvas before exposing the new room label.
  setFieldReady(false);focusTargets([]);
@@ -379,7 +379,13 @@ function autoHint(missed=false){
  idleHintShown=key;ui.guide=true;updateGuide(true);ctx.scene?.showHint?.(hintTarget(phase));
 }
 function armIdleHint(){clearTimeout(idleHintTimer);idleHintTimer=setTimeout(()=>autoHint(),15000);}
-function countMiss(ok){if(ok){missStreak=0;return;}if(++missStreak>=2){missStreak=0;autoHint(true);}}
+// Runs after the scene is redrawn, or the redraw would wipe the outlines. From the second miss on a page
+// the pictures to compare get the outline, never the answer itself.
+function countMiss(ok,look){
+ if(ok){missStreak=0;return;}
+ if(++missStreak>=2){missStreak=0;autoHint(true);}
+ if(look&&ui.misses>=2)ctx.scene?.showHint?.(new RegExp(`^${look}$`),ctx.scene.lookTargets);
+}
 document.addEventListener('pointerdown',armIdleHint,true);document.addEventListener('keydown',armIdleHint,true);
 // A press on the scene puts Doto's card away and still reaches the button underneath,
 // so an answer hidden by the hint is never a dead button.
@@ -408,17 +414,18 @@ function act(type,payload={}){
  if(result.ok)holdObservation(s.field,before,type);
  const changed=roomPhase(s.field)!==before;
  if(mode()==='room')hideGuide();
- countMiss(result.ok);ui.selection=null;
+ ui.selection=null;if(!result.ok)ui.misses=(ui.misses||0)+1;
  if(result.ok&&type==='seed-condition'){if(payload.key==='water')ui.waterFx=true;if(payload.key==='warm')ui.tempFx=true;}
  announce(result.message,!result.ok);
  if(result.ok){
   audio.playSfx(type.includes('photo')?'photo':changed?'success':['inspect','observation-look'].includes(type)?'inspect':['seed-day','care-day','season','animal-time'].includes(type)?'time':'place');
   if(type==='inspect')ui.message=FORM_TRAITS[payload.form][payload.spot];
-  if(changed)Object.assign(ui,{guide:false,message:'',pending:false,recordPage:0,hintLevel:0});
+  if(changed)Object.assign(ui,{guide:false,message:'',pending:false,recordPage:0,hintLevel:0,misses:0});
  }
  persist();render();
  // Keep the hand-held lens at the last specimen between sightings.
  if(type!=='observation-look'||changed)ctx.scene?.refresh();
+ countMiss(result.ok,result.look);
  if(result.ok&&/^(seed|animal|season)-photo$/.test(type))notebook.capture(type,payload);
  if(result.ok&&mode()==='room'&&!previewOriginal)autoFlow(type);
  return result;
@@ -461,7 +468,7 @@ function drop(data){const {kind,target}=data,q=s.field.chapters[s.field.active];
  else if(kind==='record'&&target.startsWith('slot-')){type='book-record';p={id:data.id,slot:Number(target.slice(5))};}
  else if(kind==='claim'&&target.startsWith('evid-')){type='help-match';p={request:data.request,recordId:target.slice(5)};}
  else if(kind==='book'&&target.startsWith('book-')){type='book-move';p={from:data.from,to:Number(target.slice(5))};}
- if(type)act(type,p);else{countMiss(false);announce(kind==='seed-condition'?'A는 그대로 두고 B에서 조건 하나를 바꿔 보자.':pickGuide(data).refused,true);ctx.scene?.refresh();}}
+ if(type)act(type,p);else{announce(kind==='seed-condition'?'A는 그대로 두고 B에서 조건 하나를 바꿔 보자.':pickGuide(data).refused,true);ctx.scene?.refresh();countMiss(false);}}
 const ctx={get s(){return s;},saveStatus:()=>G.getSaveStatus(storage),saveDraft(scope,values){if(storeFieldDraft(s.field,scope,values))persist();},ui,mode,dialog,announce,modalOpen:()=>modal.open||rewardLayerOpen(),recordImage,focusTargets,sceneReady:positionFocus,placeDoors:positionDoors,emit(type,data){
  if(type==='assets-loading'){
   if(flatObservation||mode()==='title')return;

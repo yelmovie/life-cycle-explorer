@@ -182,10 +182,11 @@ const actionChapter = type => type.startsWith('seed-') ? 1 : type.startsWith('ca
 
 export function fieldAction(field, type, payload={}) {
   const done = message => ({ok:true,message});
-  const fail = message => {
+  // `look` names the spot the learner should compare again; the scene outlines it from the second miss on.
+  const fail = (message,look) => {
     field.attempts.push({chapter:field.active,action:type,message});
     if (field.attempts.length > 60) field.attempts.shift();
-    return {ok:false,message};
+    return {ok:false,message,look};
   };
   const p = payload && typeof payload === 'object' ? payload : {};
   if (type === 'discovery-enter') {
@@ -259,13 +260,13 @@ export function fieldAction(field, type, payload={}) {
   if (type === 'film-reason') {
     if (!observed(data) || !filmDone(data)) return fail('사진을 자라는 순서로 먼저 놓아 줘.');
     if (!FIELD_FORMS.includes(p.clue)) return fail('사진에 맞는 단서를 하나 골라 줘.');
-    if (p.clue !== STAGE_REASON_FORM) return fail(`그건 ${FORM_NAMES[p.clue]}에서 본 특징이야. 금색 테두리 사진을 다시 살펴봐.`);
+    if (p.clue !== STAGE_REASON_FORM) return fail({egg:'금색 테두리 사진이 잎에 붙은 작은 점처럼 보여? 고른 단서와 견줘 봐.',larva:'금색 테두리 사진에 다리나 몸 마디가 보여? 고른 단서와 견줘 봐.',adult:'금색 테두리 사진에 날개나 더듬이가 보여? 고른 단서와 견줘 봐.'}[p.clue],'gold');
     data.stageReason = p.clue; return done(`${FORM_NAMES[p.clue]}를 알아본 단서를 찾았어! 이제 다음 세대를 이어 보자.`);
   }
   if (type === 'generation') {
     if (!filmDone(data) || !observed(data)) return fail('확대 관찰과 한살이 필름을 먼저 마쳐 줘.');
     if (!stageReasoned(data)) return fail('사진 속 단서를 먼저 찾아 줘.');
-    if (p.target !== 'next-egg') return fail('어른벌레가 다시 알로 변할까? 알에서 자라는 것은 다음 세대의 새 생명이야.');
+    if (p.target !== 'next-egg') return fail('알을 낳은 어른벌레는 지금 어디에 있어? 왼쪽 그림과 오른쪽 잎을 견줘 봐.');
     data.generation = p.target; return done('다음 세대의 새로운 알로 한살이가 이어졌어.');
   }
   if (type.startsWith('seed-')) return seedAction(data,type,p,done,fail);
@@ -330,8 +331,8 @@ function seedAction(data,type,p,done,fail) {
   if (type === 'seed-photo') {round.photos = unique([...round.photos,round.day]).sort((a,b) => a-b); return done(`${round.day}일 사진을 기록했어.`);}
   if (type === 'seed-report') {
     if (!seedPhotosDone(round)) return fail('0일·중간(2~4일)·마지막(6~7일) 사진을 모아 비교해 보자.');
-    if(p.reason!==undefined&&p.reason!==round.variable)return fail(`두 화분에서 다르게 둔 것은 ${round.variable==='water'?'물':'온도'} 조건이야. 같은 조건과 다른 조건을 다시 살펴봐.`);
-    if(p.result!==undefined&&p.result!=='b')return fail('네가 남긴 날짜별 사진에서 A와 B의 싹을 비교해 봐. 마지막 사진에서는 B에서 싹이 자랐어.');
+    if(p.reason!==undefined&&p.reason!==round.variable)return fail('A와 B의 카드 세 장을 차례로 견줘 봐. 그림이 다른 카드가 있어?','conditions');
+    if(p.result!==undefined&&p.result!=='b')return fail('마지막 날 A와 B를 나란히 봐. 꼬리표를 붙인 화분에 싹이 보여?','pots');
     if(p.expectation!==undefined&&p.expectation!==seedExpectation(round))return fail('처음 예상과 마지막 사진을 나란히 비교해 봐. 예상이 달랐어도 사진을 보고 생각을 고치면 돼.');
     if(p.reason!==undefined)round.reason=p.reason;
     round.report||={result:'',expectation:''};
@@ -359,7 +360,7 @@ function careAction(data,type,p,done,fail) {
     if (task.measured.length < 2) return fail('물과 빛을 둘 다 재 본 다음, 눈에 보이는 변화를 찾아보자.');
     const observed=p.part&&p.feature?{part:p.part,feature:p.feature}:p.symptom==='dry'?{part:'soil',feature:'dry-soil'}:p.symptom==='pale'?{part:'leaf',feature:'pale-leaf'}:null;
     const valid=observed&&(task.variable==='water'?(observed.part==='soil'&&observed.feature==='dry-soil'||observed.part==='leaf'&&observed.feature==='drooping-leaf'):observed.part==='leaf'&&observed.feature==='pale-leaf');
-    if(!valid)return fail(task.variable==='water'?'이 화분에서는 마른 흙과 처진 잎을 살펴볼 수 있어. 원인은 물기·빛을 잰 결과와 함께 판단해.':'이 화분은 흙의 물기가 충분하고 빛이 부족해. 잎빛이 옅어진 모습을 살펴봐.');
+    if(!valid)return fail('물기와 빛을 잰 카드를 다시 읽어 봐. 네가 고른 곳과 이어지는 카드가 있어?','meters');
     task.observations||=[];if(!task.observations.some(o=>o.part===observed.part&&o.feature===observed.feature))task.observations.push(observed);
     task.symptom=expectedSymptom;
     return done('관찰한 부위와 특징을 기록했어. 잎이 처진 까닭은 모습만으로 정하지 않고 물기·빛 측정과 함께 판단해.');
@@ -371,7 +372,7 @@ function careAction(data,type,p,done,fail) {
   }
   if (type === 'care-tool') {
     if (task.measured.length < 2 || !task.symptom) return fail('물·빛을 잰 결과와 식물 모습을 먼저 확인해 줘.');
-    if (p.tool !== task.variable) return fail(task.variable === 'water' ? '빛은 충분하지만 흙의 물기가 부족해. 이 결과를 도울 도구를 찾아보자.' : '흙의 물기는 충분하지만 빛이 부족해. 빛을 받을 방법을 찾아보자.');
+    if (p.tool !== task.variable) return fail(p.tool==='light' ? '받는 빛 카드를 다시 읽어 봐. 빛이 모자란 화분일까?' : '흙의 물기 카드를 다시 읽어 봐. 물이 모자란 화분일까?','meters');
     task.photos=unique([0,...task.photos]);
     task.tool = p.tool; return done('돌봄 전 모습이 남았어. 시간이 흐른 뒤 다시 관찰하자.');
   }
@@ -384,7 +385,7 @@ function careAction(data,type,p,done,fail) {
   }
   if (type === 'care-compare') {
     if (!carePhotosDone(task)) return fail('시간을 옮겨 돌본 뒤의 모습을 먼저 살펴봐.');
-    if (p.change !== careChange(task)) return fail(task.variable==='light'?'길어진 줄기와 새잎을 전후 사진에서 각각 비교해 봐.':'기록에서 돌보기 전과 이틀 뒤에 잎이 어느 방향을 향하는지 살펴봐.');
+    if (p.change !== careChange(task)) return fail(task.variable==='light'?'두 사진의 줄기 길이를 나란히 견줘 봐. 정말 짧아졌어?':'두 사진에서 잎을 하나씩 세어 봐. 정말 더 많아졌어?','photos');
     task.comparison=p.change;
     if(data.case===0)data.case=1;
     return done(task.variable==='light'?'줄기는 그대로였고 새잎이 더 초록빛으로 자랐어.':'처졌던 잎이 다시 섰어. 이번에는 흙이 촉촉한 다른 화분을 살펴보자.');
@@ -406,7 +407,7 @@ function comparisonAction(data,type,p,done,fail) {
   }
   if (type === 'animal-generation') {
     if (![0,3].every(step => data.animals.butterfly.photos.includes(step)) || ![0,2].every(step => data.animals.dog.photos.includes(step))) return fail('각 동물의 처음과 다 자란 모습을 먼저 남겨 보자.');
-    if (p.answer !== 'different') return fail('다 자란 동물이 처음 모습으로 돌아간 걸까? 다음 세대는 새로 태어난 생명이야.');
+    if (p.answer !== 'different') return fail('강아지가 태어난 뒤에 어미 개는 어디에 있어? 두 그림을 견줘 봐.');
     data.generation = p.answer; return done('한살이가 이어져도 다음 세대는 새로 태어난 생명이라는 것을 찾았어.');
   }
   if (type === 'plant-tag') {
@@ -437,14 +438,14 @@ function comparisonAction(data,type,p,done,fail) {
     if (!plantsSeen(data)) return fail('첫봄·겨울·다음 봄의 두 식물을 모두 기록해서 비교해 보자.');
     if (!['apple','balsam'].includes(p.plant)) return fail('이름표를 단 두 식물을 비교해 보자.');
     const answer = p.plant === 'apple' ? 'same' : 'new';
-    if (p.answer !== answer) return fail(p.plant === 'apple' ? '겨울에도 줄기와 이름표가 남아 있었어. 다음 봄 잎이 난 나무는 작년 그 나무일까?' : '지난 봉선화는 한 해를 살았고, 남긴 씨앗에서 새싹이 났어. 이름표와 씨앗을 비교해 보자.');
+    if (p.answer !== answer) return fail(`${p.plant === 'apple' ? '사과나무' : '봉선화'} 이름표 줄을 첫봄부터 끝까지 따라가 봐. 중간에 끊긴 곳이 있어?`,'line-'+p.plant);
     data.classifications[p.plant] = p.answer; return done('작년 식물이 살아남은 것과 씨앗에서 새 식물이 자란 것을 구별했어.');
   }
   if (type === 'transfer') {
     if (!classificationsDone(data)) return fail('사과나무와 봉선화의 이름표 기록을 먼저 비교해 보자.');
     const card = SORT_CARDS.find(c => c.id === p.card);
     if (!card) return fail('분류할 생물 카드를 골라 줘.');
-    if (p.bin !== card.bin) return fail(`'${card.name}' 카드는 다른 상자야. 단서: ${card.clue}`);
+    if (p.bin !== card.bin) return fail(`${card.clue} 상자 속 이름표 줄과 견줘 봐.`,'boxes');
     data.transfers[card.id] = card.bin; return done(`맞아! ${card.why}`);
   }
   return fail('생명의 시간을 비교할 활동을 다시 골라 줘.');
