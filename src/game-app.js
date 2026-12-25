@@ -310,8 +310,8 @@ function positionEncounters(items,companion,hero){
 // dialog (modalOpen), so the all-villains finale waits until it is put away. Leaving the map first just fills the slot.
 // A card whose turn comes while a dialog is open waits for it; rewardCardDue() in the villains' blocked() keeps the finale behind it.
 function awardCard(index){
- // The card comes after the villain's exit line (it starts 300 ms after the strike), waiting at most 5 s from the strike.
- const until=performance.now()+5000;
+ // The card comes after the villain's exit line (it starts 300 ms after the strike; the longest is 5.04 s), waiting at most 6.5 s from the strike.
+ const until=performance.now()+6500;
  void winRewardCard(index,{delay:reducedMotion(s.settings)?520:760,hits:()=>s.mapEncounters,hold:()=>voiceBusy()&&performance.now()<until,
   state:()=>mode()!=='map'?'gone':!fieldReady||document.querySelector('dialog[open]')?'wait':'open',
   origin:()=>{const spot=$('stage').querySelector(`[data-encounter="${REWARD_CARDS[index].id}"]`)?.getClientRects()[0];return spot?{x:spot.left,y:spot.top-30}:undefined;}});

@@ -17,6 +17,12 @@
 
 실제 삭제는 하지 않았다. 되돌릴 때는 파일을 원래 경로로 옮기고 `game-assets.js`의 `SCENES`에 키를 다시 넣는다.
 
+## 2026-12-25 이동 (`_unused/audio-superseded-20261225/`)
+
+| 원래 경로 | 근거 | 처리 |
+|---|---|---|
+| `assets/audio/goblin-seed-0~4.mp3`, `goblin-care-0~4.mp3` | 악당 대사 10줄을 새 글과 `-v2` 녹음으로 교체해 `src/voice-lines.js`가 더는 부르지 않는다 | 이동 |
+
 검색에서 `archive/`, `dist/`, `vendor/`를 제외했다. 정적 직접 참조가 없다는 사실만으로 동적 사용·과거 기록까지 미사용으로 확정하지 않는다.
 
 `assets/video-production/20261024/`와 `20261024-motion/`은 제작 캔버스와 문서에서 사용하는 기준 이미지다. 게임 배포에 들어가지 않더라도 삭제 후보로 취급하지 않는다. 파일별 과거 인벤토리는 `assets/asset-inventory-20261021.json`, 최근 용량·중복 근거는 `docs/reviews/MUSIC-ASSETS-20261024.json`에서 확인한다.
