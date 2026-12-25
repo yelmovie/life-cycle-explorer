@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {COMPANION_HINT_LINES,companionMapLine,companionDiscoveryLine,missHintLevel} from '../src/field-companion.js';
+import {COMPANION_HINT_LINES,companionMapLine,companionDiscoveryLine,missHintLevel,onlyPoints,hintTarget} from '../src/field-companion.js';
 import {FIELD_CHAPTERS} from '../src/field-content.js';
 import {DISCOVERY_MISSIONS} from '../src/field-mission-data.js';
 
@@ -21,4 +21,12 @@ test('after two misses Doto skips a first hint that only repeats the title',()=>
  for(const phase of ['symptom','care','care-compare','transfer','tower-evidence'])assert.equal(missHintLevel(phase),1,phase);
  // These first hints add something the title does not say, so they stay first.
  for(const phase of ['film-reason','reason','plant-identity'])assert.equal(missHintLevel(phase),0,phase);
+});
+test('while the life play has no leaf to pick, Doto only points at what can be pressed',()=>{
+ const items=(...labels)=>labels.map(label=>({label}));
+ assert.equal(onlyPoints('film-reason',items('시간 바퀴 돌리기')),true);assert.match('시간 바퀴 돌리기',hintTarget('film-reason'));
+ assert.equal(onlyPoints('film-reason',items('시간 바퀴 돌리기','잎을 먹이로 주기')),false);
+ assert.equal(onlyPoints('generation',items('새 잎')),false);
+ assert.equal(onlyPoints('generation',items('새 알')),true);assert.match('새 알',hintTarget('generation'));
+ assert.equal(onlyPoints('grow',items('시간')),false);
 });

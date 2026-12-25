@@ -116,7 +116,8 @@ export async function runPlay({input,output,defaultUrl}){
    const wheel=async n=>{for(let i=0;i<n;i++){await press('시간 바퀴 돌리기');await pause(350);}await pause(900);},leaf=async()=>{await press('잎을 먹이로 주기');await pause(2600);};
    await wheel(3);await wheel(4);assert.equal((await field(0)).stageReason,'');checks.push('hungry-caterpillar-waits');
    for(let i=0;i<3;i++)await leaf();await wheel(3);await leaf();assert.equal((await field(0)).stageReason,'');checks.push('pupa-does-not-eat');await wheel(5);
-   await waitObjective('나비를 새 잎으로 날려 다음 세대를 이어 줘.');await snap('02-generation');await press('새 잎');
+   await waitObjective('나비를 새 잎으로 날려 다음 세대를 이어 줘.');await snap('02-generation');await press('새 잎');await pause(4500);
+   assert.equal((await field(0)).generation,'');checks.push('new-egg-waits-for-the-learner');await snap('02-life-order');await press('새 알');
    await finished(0);await concept(0);await nextZone(0);
   }
   if(start<=1){ // 씨앗 연구소: 물, 온도 두 번의 조건 비교

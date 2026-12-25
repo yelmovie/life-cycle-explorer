@@ -14,7 +14,17 @@ export function turnTime(life,degrees){
  life.wound+=degrees;if(life.wound<TURN[life.form])return false;
  life.form=NEXT[life.form];life.wound=0;return true;
 }
+const CHOICE='잎을 줘 볼까, 시간을 돌려 볼까?';
 const ART={egg:'lifeEgg',larva:'lifeLarva',pupa:'lifePupa',adult:'adult'};
+// The whole life in a row, ending in the egg it began with. Wider cells go to the longer names.
+function lifeOrder(v,y,right,width){
+ v.paper(right-width/2,y,width,440);v.text(right-width/2,y-145,'나비의 한살이',28,500);
+ const cells=[['egg','알',2.2,64],['larva','애벌레',4.2,112],['pupa','번데기',3.2,124],['adult','어른벌레',4.6,150],['egg','알',2.2,64]],unit=(width-40)/16.4;let x=right-width+20;
+ cells.forEach(([form,name,share,size],i)=>{
+  const w=share*unit;v.pic(ART[form],x+w/2,y-20,size);v.text(x+w/2,y+85,name,24,w+20);
+  x+=w;if(i<cells.length-1)v.text(x,y-20,'→',28,80);
+ });
+}
 // One life lived by hand: hatch, eat, wait as a pupa, fly to a new leaf. It fills the same two saves as the old
 // clue question (film-reason) and egg drag (generation), so the zone finishes exactly as before.
 export function renderLifePlay(v,ctx,phase,act){
@@ -26,7 +36,7 @@ export function renderLifePlay(v,ctx,phase,act){
  v.paper(X,Y,640,440);v.pic('lifeScene',X,Y,612,412);
  const size=()=>({egg:64,larva:175+life.fed*62,pupa:190,adult:270}[life.form]);
  const body=v.pic(ART[life.form],X,life.form==='adult'?Y:GROUND,size()).setDepth(4);if(life.form!=='adult')body.setOrigin(.5,1);
- const say=v.label(small?640:X,small?695:660,'',24,small?1150:700),tell=text=>say.setText(text);
+ const say=v.label(small?640:X,small?695:660,'',24,small?1500:700),tell=text=>say.setText(text);
  const near=(o,x,y,r)=>Math.hypot(o.x-x,o.y-y)<r;
  const home=(o,x,y)=>v.tweens.add({targets:o,x,y,duration:ms(260)});
  // A drag, or a plain press that does the same thing.
@@ -39,40 +49,44 @@ export function renderLifePlay(v,ctx,phase,act){
   o.on('pointerup',()=>{if(pressed)go();pressed=false;});v.focusTargets.push({x,y,w:Math.max(80,o.displayWidth),h:Math.max(80,o.displayHeight),label,fn:go});
  };
  if(life.form==='adult'){
-  tell('날개가 생겼어! 새 잎으로 날려 보내 줘.');
+  tell('번데기는 잎을 먹지 않고 나비가 됐어! 새 잎으로 날려 보내 줘.');
   v.paper(CX,Y,360,440);v.pic('lifeNewLeaf',CX,Y,332,412);v.label(CX,Y-170,'새 잎',24,200);
   let landed=false;const land=()=>{if(landed)return;landed=true;body.disableInteractive();
    const wing=body.scaleX,rest=.62;ctx.emit('cue','wind');
    if(!still)v.tweens.add({targets:body,scaleX:wing*.45,duration:110,yoyo:true,repeat:4});
    v.tweens.add({targets:body,x:CX-40,y:Y-55,duration:ms(1150),ease:'Sine.easeInOut',onComplete:()=>{
     v.tweens.add({targets:body,scaleX:wing*rest,scaleY:body.scaleY*rest,duration:ms(300)});
-    const egg=v.pic('lifeEgg',CX+48,Y+70,54).setDepth(5).setAlpha(0);v.tweens.add({targets:egg,alpha:1,delay:ms(300),duration:ms(500)});tell('새 알을 낳았어. 이제 새 생명의 한살이가 시작돼.');
-    v.time.delayedCall(ms(2400),()=>act('generation',{target:'next-egg'}));}});};
+    // The learner ends the page by pressing the new egg, so the order stays up as long as it is being read.
+    const egg=v.pic('lifeEgg',CX+48,Y+70,54).setDepth(5),keys=document.activeElement?.closest?.('#focus-targets');v.marker(egg,46);v.label(egg.x,egg.y+(small?92:70),'새 알',22,200);lifeOrder(v,Y,X+320,small?860:640);
+    tell('새 알을 낳았어! 새 생명의 한살이가 시작돼. 새 알을 눌러 봐.');
+    v.focusTargets=[];v.click(egg.x,egg.y,100,100,()=>act('generation',{target:'next-egg'}),'새 알');ctx.focusTargets(v.focusTargets);if(keys)document.querySelector('#focus-targets button')?.focus({preventScroll:true});}});};
   carry(body,X,Y,'나비를 새 잎으로 날려 보내기',o=>near(o,CX,Y,220),land);
   v.click(CX,Y,280,300,land,'새 잎');return;
  }
- tell({egg:'작은 알이야. 시간 바퀴를 돌려 봐.',larva:!life.fed?'애벌레가 나왔어. 잎을 끌어다 먹여 줘.':life.fed<LEAVES?'조금 자랐어. 잎을 더 먹여 줘.':'많이 자랐어! 시간 바퀴를 돌려 봐.',pupa:'번데기가 됐어. 잎을 줘 볼까, 시간을 돌려 볼까?'}[life.form]);
+ tell({egg:'아주 작은 알을 크게 그렸어. 시간 바퀴를 돌려 봐.',larva:(!life.fed?'애벌레가 나왔어. ':life.fed<LEAVES?'조금 자랐어. ':'많이 자랐어! ')+CHOICE,pupa:'번데기가 됐어. '+CHOICE}[life.form]);
  if(life.form==='pupa')v.click(X,GROUND-size()/2,size(),size(),()=>tell('눌러도 움직이지 않아.'),'번데기 눌러 보기');
  // The wheel: drag it round, or press it for a quarter turn.
- const wheel=v.pic('timeWheel',CX,310,230).setDepth(3).setInteractive({useHandCursor:true});v.input.setDraggable(wheel);v.label(CX,455,'시간 바퀴',22,200);
+ const wheel=v.pic('timeWheel',CX,310,230).setDepth(3).setInteractive({useHandCursor:true});wheel.angle=life.angle||0;v.label(CX,455,'시간 바퀴',22,360).setDepth(4);
  let last=null,pressed=false,ticked=0;const angle=p=>{const q=at(p);return Math.atan2(q.y-310,q.x-CX)*180/Math.PI;};
  const pass=n=>{
   ticked+=n;if(ticked>=90){ticked%=90;ctx.emit('clock-tick');}
   if(turnTime(life,n)){body.disableInteractive();v.tweens.add({targets:body,alpha:0,duration:ms(320),onComplete:()=>{if(life.form==='adult')act('film-reason',{clue:'pupa'});else{ctx.emit('cue','success');v.refresh();}}});return;}
   tell(life.form==='larva'&&life.fed<LEAVES?'시간이 흘러도 그대로야. 잎을 먹으면 어떨까?':'시간이 흐르고 있어. 조금 더 돌려 봐.');
  };
- wheel.on('pointerdown',p=>{last=angle(p);pressed=true;});
- wheel.on('drag',p=>{const now=angle(p),n=wind(last,now);last=now;if(p.getDistance()>TREMBLE)pressed=false;wheel.angle+=n;if(body.alpha===1)pass(n);});
- const quarter=v.guardRoomAction(()=>{if(body.alpha<1)return;v.tweens.add({targets:wheel,angle:wheel.angle+90,duration:ms(260)});pass(90);});
+ // Each new form redraws the scene. The press that holds the wheel is kept on life, so a finger still turning goes on with the new wheel.
+ const holds=p=>p.isDown&&p.downTime===life.press,held=v.input.manager.pointers.find(holds);if(held)last=angle(held);
+ wheel.on('pointerdown',p=>{life.press=p.downTime;last=angle(p);pressed=true;});
+ v.input.on('pointermove',p=>{if(!holds(p))return;const now=angle(p),n=wind(last,now);last=now;if(p.getDistance()>TREMBLE)pressed=false;wheel.angle+=n;life.angle=wheel.angle;if(body.alpha===1)pass(n);});
+ const quarter=v.guardRoomAction(()=>{if(body.alpha<1)return;life.angle=wheel.angle+90;v.tweens.add({targets:wheel,angle:life.angle,duration:ms(260)});pass(90);});
  wheel.on('pointerup',()=>{if(pressed)quarter();pressed=false;});v.focusTargets.push({x:CX,y:310,w:220,h:220,label:'시간 바퀴 돌리기',fn:quarter});
  if(life.form==='egg')return;
  // The leaf is offered the same way to a caterpillar and to a pupa.
  v.paper(CX,585,240,150);const leaf=v.pic('lifeLeaf',CX,585,190,138).setDepth(6);
  let offered=false;const offer=()=>{if(offered)return;offered=true;v.tweens.add({targets:leaf,x:X-size()/2-10,y:GROUND-45,duration:ms(380),onComplete:()=>{
-  if(!feed(life)){tell(life.form==='pupa'?'번데기는 잎을 먹지 않아. 잎이 그대로 남았어.':'다 자랐어. 시간 바퀴를 돌려 봐.');v.time.delayedCall(ms(900),()=>{offered=false;home(leaf,CX,585);});return;}
+  if(!feed(life)){tell(life.form==='pupa'?'번데기는 잎을 먹지 않아. 잎이 그대로 남았어.':'다 자랐어. 시간 바퀴를 돌려 봐.');v.time.delayedCall(900,()=>{offered=false;home(leaf,CX,585);});return;}
   // Bites open in the leaf while the caterpillar chews, then the body grows.
-  ctx.emit('cue','place');tell('애벌레가 잎을 먹고 있어.');leaf.setTexture('lifeLeafBitten');if(!still)v.tweens.add({targets:body,angle:-3,duration:120,yoyo:true,repeat:4});
-  v.tweens.add({targets:leaf,alpha:0,delay:ms(1000),duration:ms(350),onComplete:()=>{const to=body.scale*size()/(size()-62);v.tweens.add({targets:body,angle:0,scale:to,duration:ms(350),onComplete:()=>v.refresh()});}});
+  ctx.emit('cue','place');tell('애벌레가 잎을 먹고 있어.');leaf.setTexture('lifeLeafBitten').setDepth(3);if(!still)v.tweens.add({targets:body,angle:-3,duration:120,yoyo:true,repeat:4});
+  v.tweens.add({targets:leaf,alpha:0,delay:1000,duration:ms(350),onComplete:()=>{const to=body.scale*size()/(size()-62);v.tweens.add({targets:body,angle:0,scale:to,duration:ms(350),onComplete:()=>v.refresh()});}});
  }});};
  carry(leaf,CX,585,'잎을 먹이로 주기',o=>near(o,X,Y,260),offer);
 }
