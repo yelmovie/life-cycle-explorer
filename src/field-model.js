@@ -273,7 +273,7 @@ export function fieldAction(field, type, payload={}) {
     if (!observed(data) || !filmDone(data)) return fail('사진을 자라는 순서로 먼저 놓아 줘.');
     if (!FIELD_FORMS.includes(p.clue)) return fail('사진에 맞는 단서를 하나 골라 줘.');
     if (p.clue !== STAGE_REASON_FORM) return fail({egg:'금색 테두리 사진이 잎에 붙은 작은 점처럼 보여? 고른 단서와 견줘 봐.',larva:'금색 테두리 사진에 다리나 몸 마디가 보여? 고른 단서와 견줘 봐.',adult:'금색 테두리 사진에 날개나 더듬이가 보여? 고른 단서와 견줘 봐.'}[p.clue],'gold');
-    data.stageReason = p.clue; return done(`${FORM_NAMES[p.clue]}를 알아본 단서를 찾았어! 이제 다음 세대를 이어 보자.`);
+    data.stageReason = p.clue; return done('알에서 나비까지 자랐어! 이제 다음 세대를 이어 보자.');
   }
   if (type === 'generation') {
     if (!filmDone(data) || !observed(data)) return fail('확대 관찰과 한살이 필름을 먼저 마쳐 줘.');

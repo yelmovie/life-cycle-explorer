@@ -203,3 +203,5 @@
 화면 문장이 바뀐 도토 힌트 6줄(`film-reason-1`, `symptom-0`, `animal-birth-0`, `animal-birth-1`, `seasons-1`, `plant-identity-1`)을 다시 만들고, 동물 카드가 나올 때 쓰는 2줄(`transfer-animal-0`, `transfer-animal-1`)을 더했습니다. 기존 도토 목소리 그대로 ElevenLabs API("Deok su", `eleven_v4`)이며, 음량 규격과 받아쓰기 확인은 이전 줄과 같습니다. 줄마다 생성 ID·해시는 `assets/audio/doto-hints-el/provenance.json`에 있습니다.
 
 같은 날 두 번째 단서 3줄(`symptom-1`, `care-1`, `transfer-1`)도 문장을 바꾸어 같은 목소리와 모델로 다시 만들었습니다.
+
+나비의 숲 「한살이 놀이」에 쓰는 그림 일곱 장(`assets/game/life-*-v1.webp`: 배추밭, 새 잎, 먹이 잎, 먹힌 잎, 알, 애벌레, 번데기)도 같은 날 Codex 기본 이미지 생성 도구(GPT 이미지)로 만들었습니다. 배추흰나비 애벌레가 먹는 배추 잎으로 그렸습니다. 크기를 줄이고 가장자리의 옅은 번짐을 지웠으며, 알·애벌레·번데기에는 부드러운 그림자를 넣고 애벌레와 번데기는 조금 밝게 했습니다. 놀이에 맞춘 도토 힌트 네 줄(`film-reason-0`, `film-reason-1`, `generation-0`, `generation-1`)도 같은 목소리와 모델로 다시 만들었습니다.

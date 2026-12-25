@@ -94,7 +94,7 @@ export async function runPlay({input,output,defaultUrl}){
   await page.goto(process.env.BASE_URL||defaultUrl);await page.locator('.boot').waitFor({state:'detached'});
   if(start===0){await begin();await checkpoint(0);}else await inRoom(start);
 
-  if(start===0){ // 나비의 숲: 돋보기 탐색 → 개별 확대 → 순서 → 다음 세대
+  if(start===0){ // 나비의 숲: 돋보기 탐색 → 개별 확대 → 순서 → 한살이 놀이 → 다음 세대
    assert.equal(await objective(),'돋보기로 네 모습을 원하는 순서로 살펴봐.');
    if(input==='pointer'){
     await drag(640,350,980+(.36-.5)*204,284+(.43-.5)*204);
@@ -112,10 +112,11 @@ export async function runPlay({input,output,defaultUrl}){
    const forms=['egg','larva','pupa','adult'],names={egg:'알',larva:'애벌레',pupa:'번데기',adult:'어른벌레'},slots=['첫 번째 자리','두 번째 자리','세 번째 자리','네 번째 자리'];
    for(let to=0;to<4;to++){if((await field(0)).order[to]===forms[to])continue;await press(names[forms[to]]+' 사진 옮기기');await press(slots[to]);await pause(400);}
    assert.deepEqual((await field(0)).order,forms);checks.push('film-order');
-   await waitObjective('이 단계인 줄 어떻게 알았어? 단서를 골라 줘.');
-   await press(/^단서: /,0);assert.equal((await field(0)).stageReason,'');checks.push('wrong-clue-blocked');await press(/^단서: /,1);
-   await waitObjective('어른벌레가 낳은 알로 다음 세대를 이어 줘.');await snap('02-generation');
-   await press('새 알을 고른 뒤 오른쪽 잎 자리 누르기');await press('다음 세대의 새 알을 놓을 자리');
+   await waitObjective('나비의 한살이를 네 손으로 따라가 봐.');
+   const wheel=async n=>{for(let i=0;i<n;i++){await press('시간 바퀴 돌리기');await pause(350);}await pause(900);},leaf=async()=>{await press('잎을 먹이로 주기');await pause(2600);};
+   await wheel(3);await wheel(4);assert.equal((await field(0)).stageReason,'');checks.push('hungry-caterpillar-waits');
+   for(let i=0;i<3;i++)await leaf();await wheel(3);await leaf();assert.equal((await field(0)).stageReason,'');checks.push('pupa-does-not-eat');await wheel(5);
+   await waitObjective('나비를 새 잎으로 날려 다음 세대를 이어 줘.');await snap('02-generation');await press('새 잎');
    await finished(0);await concept(0);await nextZone(0);
   }
   if(start<=1){ // 씨앗 연구소: 물, 온도 두 번의 조건 비교

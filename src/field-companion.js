@@ -1,6 +1,6 @@
 export const COMPANION_ART='assets/field/doto.webp';
 const STEPS=[
- [['search','돋보기 탐색'],['closeup','확대 관찰'],['film','시간 필름'],['film-reason','단계 단서'],['generation','다음 세대']],
+ [['search','돋보기 탐색'],['closeup','확대 관찰'],['film','시간 필름'],['film-reason','한살이 놀이'],['generation','다음 세대']],
  [['prepare','같게 준비'],['design','조건 바꾸기'],['grow','시간 관찰'],['reason','결과 살펴보기'],['seed-next','다음 실험']],
  [['measure','물·빛 재기'],['symptom','신호 찾기'],['care','맞춤 돌봄'],['care-after','시간 관찰'],['care-compare','변화 비교'],['care-next','다른 화분']],
  [['animals','동물의 시간'],['animal-birth','다음 세대'],['tags','이름표 달기'],['seasons','계절 따라 보기'],['plant-identity','작년 식물 찾기'],['transfer','새 상황']],
@@ -10,8 +10,8 @@ const LENS_HINTS=['돋보기를 그림 위로 끌어 가까이에서 살펴봐.'
 const HINTS={
  search:['보기 버튼을 누르면 크게 확대돼. 위쪽 이름을 눌러 네 모습을 하나씩 살펴봐.','애벌레와 어른벌레를 나란히 보면 없던 부분이 어디에 생겼는지 찾을 수 있어.'],
  film:['사진을 옆자리로 끌어 순서를 바꿔 봐.','내 순서 재생으로 몸의 변화가 자연스러운지 확인해.'],
- 'film-reason':['금색 테두리 사진을 봐. 확대 관찰에서 본 특징을 떠올려 봐.','금색 테두리 사진과 단서를 하나씩 견줘 봐. 그 단서가 사진에 보여?'],
- generation:['알을 잡고 새 잎으로 옮겨 봐.','부모와 새로 태어날 생명을 구분해 봐.'],
+ 'film-reason':['지금 모습을 잘 봐. 잎이 필요할까, 시간이 필요할까?','애벌레한테 잎을 끌어다 줘 봐. 모습이 그대로면 시간 바퀴를 돌려 봐.'],
+ generation:['나비를 끌어서 옆에 있는 잎에 놓아 봐. 잎을 눌러도 돼.','나비가 새 잎에 앉으면 무엇이 생기는지 잘 봐.'],
  prepare:['화분 아래 버튼을 눌러 같은 흙과 콩 세 알을 넣어 봐.','두 화분에 같은 양을 넣어야 나중에 조건 하나만 비교할 수 있어.'],
  design:['B 조건 버튼으로 조건 하나만 바꿔 봐.','내 예상을 남긴 뒤 비교 실험을 시작해.'],
  grow:['시간 손잡이를 돌리거나 날짜 버튼을 눌러 봐.','처음·중간·마지막에 사진을 남겨 비교해.'],
@@ -60,4 +60,4 @@ export function companionDiscoveryLine(chapter,step,text){return {key:`discovery
 // Every activity a teacher can open in one region, in order.
 export const previewSteps=chapter=>[...STEPS[chapter],['discovery','추가 발견']];
 export function stageProgress(chapter,phase,preview=false){const steps=preview||phase==='discovery'?previewSteps(chapter):STEPS[chapter],index=phase==='ready'?steps.length:Math.max(0,steps.findIndex(([p])=>p===phase));return {index,total:steps.length,phase:steps[index]?.[0]||'ready',nextPhase:steps[index+1]?.[0],firstPhase:steps[0][0],label:phase==='ready'?'탐사 완료':steps[index][1],html:preview?`<select class="teacher-phase" aria-label="시연할 활동 단계" data-preview-phase>${steps.map(([id,label],i)=>`<option value="${id}" ${id===phase?'selected':''}>활동 바로가기 · ${i+1}. ${label}</option>`).join('')}</select>`:steps.map(([,label],i)=>`<span class="phase-dot ${i<index?'done':i===index?'current':''}" title="${label}">${i<index?'✓':i+1}</span>`).join('')};}
-export function hintTarget(phase){return ({search:/돋보기 대기/,closeup:/ 관찰$/,film:/사진 옮기기/,'film-reason':/^단서/,grow:/시간/,measure:/재기|재는 도구/,reason:/꼬리표/,seasons:/시간/,'tower-run':/시곗바늘/})[phase]??null;}
+export function hintTarget(phase){return ({search:/돋보기 대기/,closeup:/ 관찰$/,film:/사진 옮기기/,'film-reason':/^시간 바퀴|^잎을 먹이로/,generation:/새 잎/,grow:/시간/,measure:/재기|재는 도구/,reason:/꼬리표/,seasons:/시간/,'tower-run':/시곗바늘/})[phase]??null;}

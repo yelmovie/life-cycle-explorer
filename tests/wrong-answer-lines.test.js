@@ -51,7 +51,7 @@ test('a wrong answer is met with a question about where to look, never with the 
 test('every wrong answer in a room names the picture to compare, and the scene marks that picture',async()=>{
  const {readFile}=await import('node:fs/promises'),scenes=(await Promise.all(['observation','plant','room'].map(n=>readFile(new URL(`../src/field-${n}-scenes.js`,import.meta.url),'utf8')))).join('');
  for(const [where,field,type,payload] of WRONG){
-  if(type==='generation')continue;
+  if(['generation','film-reason'].includes(type))continue;
   const {look}=fieldAction(field,type,payload);
   assert.ok(look&&(scenes.includes(`lookAt('${look}'`)||/^line-/.test(look)&&scenes.includes("lookAt('line-'+id")),`${where}: 견줄 그림 「${look}」 표시가 장면에 없어`);
  }

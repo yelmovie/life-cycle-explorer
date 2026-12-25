@@ -1,0 +1,78 @@
+// Winding rule borrowed from 14 environments/src/time-wheel.js:29 (wind, need), commit 121fd07.
+import {reducedMotion} from './game-motion.js';
+export const LEAVES=3;
+const TREMBLE=16;
+const TURN={egg:270,larva:270,pupa:450},NEXT={egg:'larva',larva:'pupa',pupa:'adult'};
+export const freshLife=()=>({form:'egg',fed:0,wound:0});
+// Degrees wound so far. A turn either way counts, and crossing the ±180° seam is not a jump.
+export const wind=(from,to)=>Math.abs(((to-from+540)%360+360)%360-180);
+// Only a caterpillar eats. Nothing stops the learner from offering a leaf to the others: seeing it left is the clue.
+export function feed(life){if(life.form!=='larva'||life.fed>=LEAVES)return false;life.fed++;return true;}
+// A caterpillar that has not eaten stays as it is however long the wheel turns. True when the body changes.
+export function turnTime(life,degrees){
+ if(!NEXT[life.form]||life.form==='larva'&&life.fed<LEAVES)return false;
+ life.wound+=degrees;if(life.wound<TURN[life.form])return false;
+ life.form=NEXT[life.form];life.wound=0;return true;
+}
+const ART={egg:'lifeEgg',larva:'lifeLarva',pupa:'lifePupa',adult:'adult'};
+// One life lived by hand: hatch, eat, wait as a pupa, fly to a new leaf. It fills the same two saves as the old
+// clue question (film-reason) and egg drag (generation), so the zone finishes exactly as before.
+export function renderLifePlay(v,ctx,phase,act){
+ const still=reducedMotion(ctx.s.settings),ms=n=>still?1:n,at=p=>v.pointerWorld?.(p)||p,ui=ctx.ui,small=v.screenScale()<.7;
+ if(phase==='generation')ui.life={form:'adult',fed:LEAVES,wound:0};
+ else if(!ui.life||ui.life.form==='adult')ui.life=freshLife();
+ // GROUND is where the big leaf's upper side lies in the picture: the egg, caterpillar and pupa rest on it.
+ const life=ui.life,X=450,Y=400,CX=1000,GROUND=482;
+ v.paper(X,Y,640,440);v.pic('lifeScene',X,Y,612,412);
+ const size=()=>({egg:64,larva:175+life.fed*62,pupa:190,adult:270}[life.form]);
+ const body=v.pic(ART[life.form],X,life.form==='adult'?Y:GROUND,size()).setDepth(4);if(life.form!=='adult')body.setOrigin(.5,1);
+ const say=v.label(small?640:X,small?695:660,'',24,small?1150:700),tell=text=>say.setText(text);
+ const near=(o,x,y,r)=>Math.hypot(o.x-x,o.y-y)<r;
+ const home=(o,x,y)=>v.tweens.add({targets:o,x,y,duration:ms(260)});
+ // A drag, or a plain press that does the same thing.
+ const carry=(o,x,y,label,reach,done)=>{
+  // Only a press that began on the thing itself counts, and a finger that trembles a little still presses.
+  let pressed=false;const go=v.guardRoomAction(done);o.setInteractive({useHandCursor:true});v.input.setDraggable(o);
+  o.on('pointerdown',()=>{pressed=true;});
+  o.on('drag',p=>{if(p.getDistance()>TREMBLE)pressed=false;const q=at(p);o.setPosition(q.x,q.y);});
+  o.on('dragend',()=>{if(!pressed&&!reach(o))home(o,x,y);else if(!pressed)go();});
+  o.on('pointerup',()=>{if(pressed)go();pressed=false;});v.focusTargets.push({x,y,w:Math.max(80,o.displayWidth),h:Math.max(80,o.displayHeight),label,fn:go});
+ };
+ if(life.form==='adult'){
+  tell('날개가 생겼어! 새 잎으로 날려 보내 줘.');
+  v.paper(CX,Y,360,440);v.pic('lifeNewLeaf',CX,Y,332,412);v.label(CX,Y-170,'새 잎',24,200);
+  let landed=false;const land=()=>{if(landed)return;landed=true;body.disableInteractive();
+   const wing=body.scaleX,rest=.62;ctx.emit('cue','wind');
+   if(!still)v.tweens.add({targets:body,scaleX:wing*.45,duration:110,yoyo:true,repeat:4});
+   v.tweens.add({targets:body,x:CX-40,y:Y-55,duration:ms(1150),ease:'Sine.easeInOut',onComplete:()=>{
+    v.tweens.add({targets:body,scaleX:wing*rest,scaleY:body.scaleY*rest,duration:ms(300)});
+    const egg=v.pic('lifeEgg',CX+48,Y+70,54).setDepth(5).setAlpha(0);v.tweens.add({targets:egg,alpha:1,delay:ms(300),duration:ms(500)});tell('새 알을 낳았어. 이제 새 생명의 한살이가 시작돼.');
+    v.time.delayedCall(ms(2400),()=>act('generation',{target:'next-egg'}));}});};
+  carry(body,X,Y,'나비를 새 잎으로 날려 보내기',o=>near(o,CX,Y,220),land);
+  v.click(CX,Y,280,300,land,'새 잎');return;
+ }
+ tell({egg:'작은 알이야. 시간 바퀴를 돌려 봐.',larva:!life.fed?'애벌레가 나왔어. 잎을 끌어다 먹여 줘.':life.fed<LEAVES?'조금 자랐어. 잎을 더 먹여 줘.':'많이 자랐어! 시간 바퀴를 돌려 봐.',pupa:'번데기가 됐어. 잎을 줘 볼까, 시간을 돌려 볼까?'}[life.form]);
+ if(life.form==='pupa')v.click(X,GROUND-size()/2,size(),size(),()=>tell('눌러도 움직이지 않아.'),'번데기 눌러 보기');
+ // The wheel: drag it round, or press it for a quarter turn.
+ const wheel=v.pic('timeWheel',CX,310,230).setDepth(3).setInteractive({useHandCursor:true});v.input.setDraggable(wheel);v.label(CX,455,'시간 바퀴',22,200);
+ let last=null,pressed=false,ticked=0;const angle=p=>{const q=at(p);return Math.atan2(q.y-310,q.x-CX)*180/Math.PI;};
+ const pass=n=>{
+  ticked+=n;if(ticked>=90){ticked%=90;ctx.emit('clock-tick');}
+  if(turnTime(life,n)){body.disableInteractive();v.tweens.add({targets:body,alpha:0,duration:ms(320),onComplete:()=>{if(life.form==='adult')act('film-reason',{clue:'pupa'});else{ctx.emit('cue','success');v.refresh();}}});return;}
+  tell(life.form==='larva'&&life.fed<LEAVES?'시간이 흘러도 그대로야. 잎을 먹으면 어떨까?':'시간이 흐르고 있어. 조금 더 돌려 봐.');
+ };
+ wheel.on('pointerdown',p=>{last=angle(p);pressed=true;});
+ wheel.on('drag',p=>{const now=angle(p),n=wind(last,now);last=now;if(p.getDistance()>TREMBLE)pressed=false;wheel.angle+=n;if(body.alpha===1)pass(n);});
+ const quarter=v.guardRoomAction(()=>{if(body.alpha<1)return;v.tweens.add({targets:wheel,angle:wheel.angle+90,duration:ms(260)});pass(90);});
+ wheel.on('pointerup',()=>{if(pressed)quarter();pressed=false;});v.focusTargets.push({x:CX,y:310,w:220,h:220,label:'시간 바퀴 돌리기',fn:quarter});
+ if(life.form==='egg')return;
+ // The leaf is offered the same way to a caterpillar and to a pupa.
+ v.paper(CX,585,240,150);const leaf=v.pic('lifeLeaf',CX,585,190,138).setDepth(6);
+ let offered=false;const offer=()=>{if(offered)return;offered=true;v.tweens.add({targets:leaf,x:X-size()/2-10,y:GROUND-45,duration:ms(380),onComplete:()=>{
+  if(!feed(life)){tell(life.form==='pupa'?'번데기는 잎을 먹지 않아. 잎이 그대로 남았어.':'다 자랐어. 시간 바퀴를 돌려 봐.');v.time.delayedCall(ms(900),()=>{offered=false;home(leaf,CX,585);});return;}
+  // Bites open in the leaf while the caterpillar chews, then the body grows.
+  ctx.emit('cue','place');tell('애벌레가 잎을 먹고 있어.');leaf.setTexture('lifeLeafBitten');if(!still)v.tweens.add({targets:body,angle:-3,duration:120,yoyo:true,repeat:4});
+  v.tweens.add({targets:leaf,alpha:0,delay:ms(1000),duration:ms(350),onComplete:()=>{const to=body.scale*size()/(size()-62);v.tweens.add({targets:body,angle:0,scale:to,duration:ms(350),onComplete:()=>v.refresh()});}});
+ }});};
+ carry(leaf,CX,585,'잎을 먹이로 주기',o=>near(o,X,Y,260),offer);
+}

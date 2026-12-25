@@ -37,8 +37,8 @@ export function roomUI(s,ui){
   if(phase==='search'){objective='돋보기로 네 모습을 원하는 순서로 살펴봐.';}
   if(phase==='closeup'){objective='위쪽 이름을 눌러 한 모습씩 더 크게 살펴봐.';}
   if(phase==='film'){objective='흩어진 사진을 자라는 순서로 이어 줘.';controls=action(ui.play?'재생 멈춤':'내 순서 재생','film-play',{},'play');next='시간길 확인';}
-  if(phase==='film-reason'){objective='이 단계인 줄 어떻게 알았어? 단서를 골라 줘.';next='단서 확인';}
-  if(phase==='generation'){objective='어른벌레가 낳은 알로 다음 세대를 이어 줘.';controls='';next='다음 세대 확인';}
+  if(phase==='film-reason'){objective='나비의 한살이를 네 손으로 따라가 봐.';next='한살이 확인';}
+  if(phase==='generation'){objective='나비를 새 잎으로 날려 다음 세대를 이어 줘.';controls='';next='다음 세대 확인';}
  }
  if(c===1){
   if(phase==='prepare'){objective='두 화분에 같은 흙과 씨앗 세 알을 놓아 줘.';next='준비 확인';}

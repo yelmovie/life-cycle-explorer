@@ -132,7 +132,7 @@ function view(next){
  if(next==='room'){s.resumeRoom=true;armIdleHint();}
  if(next!=='map')clearEncounters();
  audio.setMusicTheme('main');s.fieldView=next;
- Object.assign(ui,{selection:null,guide:false,message:'',play:false,autoPlay:false,mapHand:false,travelChapter:null,hintLevel:0,hintReturn:null,dial:null,carePour:null,crossSection:false,plantFrames:null,waterFx:false,tempFx:false,misses:0});
+ Object.assign(ui,{selection:null,guide:false,message:'',play:false,autoPlay:false,mapHand:false,travelChapter:null,hintLevel:0,hintReturn:null,dial:null,carePour:null,life:null,crossSection:false,plantFrames:null,waterFx:false,tempFx:false,misses:0});
  clearTimeout(statusTimer);$('status').classList.remove('visible');
  // Stop the old room's inputs and hide its canvas before exposing the new room label.
  setFieldReady(false);focusTargets([]);
@@ -451,7 +451,6 @@ function act(type,payload={}){
 // What the learner just picked and where it goes. Every listed target also accepts a tap after picking.
 function pickGuide(d){const q=s.field.chapters[s.field.active],tool={water:'물뿌리개',warm:'온도계',light:'빛 램프'};
  const [name,goal]=d.kind==='film'?[FORM_NAMES[q.order?.[d.from]]+' 사진','옮길 자리를 눌러 줘.']
- :d.kind==='generation'?['새 알','오른쪽 새 잎 자리를 눌러 줘.']
  :d.kind==='soil'?['흙 주머니','흙을 담을 화분을 눌러 줘.']
  :d.kind==='seed'?['콩 한 알','심을 화분을 눌러 줘.']
  :d.kind==='seed-condition'?[tool[d.key],`B 화분을 눌러 ${d.key==='water'?'물':'온도'} 조건만 바꿔 줘.`]
@@ -472,7 +471,6 @@ function syncBack(){backGuard??=installBackGuard({needed:()=>mode()!=='title'||!
 function startCare(t,tool){if(!t||tool!==t.variable||t.measured.length<2||!t.symptom||t.tool)return false;ui.selection=null;ui.carePour={key:s.field.active+':'+s.field.chapters[s.field.active].case,tool,amount:0};render();ctx.scene?.refresh();return true;}
 function drop(data){const {kind,target}=data,q=s.field.chapters[s.field.active];let type,p={};
  if(kind==='film'&&target.startsWith('film-')){type='film-move';p={from:data.from,to:Number(target.slice(5))};}
- else if(kind==='generation'){type='generation';p={target};}
  else if(['soil','seed'].includes(kind)&&target.startsWith('pot-')){const side=target.slice(4),prep=q.rounds[q.round].prepared[side];type='seed-prepare';p=kind==='soil'?{side,soil:true}:{side,seeds:Math.min(3,prep.seeds+1)};}
  else if(kind==='seed-condition'&&target==='pot-b'){type='seed-condition';p={key:data.key,side:'b'};}
  else if(kind==='seed-reason'&&target?.startsWith('reason-')){type='seed-report';p={reason:data.reason,result:target.slice(7)};}
@@ -507,7 +505,7 @@ const ctx={get s(){return s;},saveStatus:()=>G.getSaveStatus(storage),saveDraft(
   if(mode()==='room'&&s.field.active===0){showFlatObservation();return;}
   fieldRecovery('탐사 그림을 불러오지 못했어요. 저장된 탐구 기록은 그대로예요.',{retry:true,direct:mode()==='map'});return;
  }
- if(type==='map-step'){persist();return;}if(type==='footstep'){audio.playSfx('step');return;}if(type==='clock-tick'){audio.playSfx('wind');return;}
+ if(type==='map-step'){persist();return;}if(type==='footstep'){audio.playSfx('step');return;}if(type==='clock-tick'){audio.playSfx('wind');return;}if(type==='cue'){audio.playSfx(data);return;}
  if(type==='travel-start'){if(ui.travelChapter===data.chapter&&!data.cameraChanged)return;ui.travelChapter=data.chapter;ui.guide=false;render();return;}
  if(type==='map-pan-start'){mapHandButton(true);return;}
  if(type==='travel-cancel'){if(Number.isInteger(ui.travelChapter)){ui.travelChapter=null;render();}return;}
