@@ -41,6 +41,12 @@ export async function runPlay({input,output,defaultUrl}){
   else{const r=await b.boundingBox();assert.ok(r,'no box for '+name);await page.mouse.click(r.x+r.width/2,r.y+r.height/2);}
   await pause();await closeNote();
  }
+ // A wrong answer keeps the answers shut until the picture with the lens is pressed.
+ async function lookAgain(tryRight,still){
+  await tryRight();await still();await press('돋보기가 붙은 그림 다시 보기');
+  if(await page.locator('dialog[open] [data-action=close]').count())await click('dialog[open] [data-action=close] >> visible=true');
+  await pause(300);assert.equal(await page.locator('#focus-targets').getByRole('button',{name:'돋보기가 붙은 그림 다시 보기'}).count(),0);
+ }
  async function click(selector){await page.locator(selector).click();await pause();await closeNote();}
  async function point(x,y){return page.evaluate(({x,y})=>{const scene=window.__qaGame.scene.getScene('field-world'),p=scene.projectWorld({x,y}),b=scene.game.canvas.getBoundingClientRect(),size=scene.viewportSize();return {x:b.x+p.x*b.width/size.width,y:b.y+p.y*b.height/size.height};},{x,y});}
  async function drag(x,y,tx,ty){const a=await point(x,y),b=await point(tx,ty);await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:15});await page.mouse.up();await pause();}
@@ -131,7 +137,9 @@ export async function runPlay({input,output,defaultUrl}){
     const tags=['물을 다르게 했어 꼬리표 옮기기','온도를 다르게 했어 꼬리표 옮기기'];
     await press(tags[1-round]);await press('화분 B에 꼬리표 붙이기');
     assert.equal((await field(1)).rounds[round].reason,'');checks.push('wrong-seed-reason-blocked-'+round);
-    await press(tags[round]);await press('화분 B에 꼬리표 붙이기');
+    const tie=async()=>{await press(tags[round]);await press('화분 B에 꼬리표 붙이기');};
+    await lookAgain(tie,async()=>assert.equal((await field(1)).rounds[round].reason,''));
+    await tie();
     assert.equal((await field(1)).rounds[round].reason,round?'warm':'water');
     if(!round){await page.locator('#next',{hasText:'다른 씨앗 돕기'}).waitFor();await click('#next');}
    }
@@ -143,12 +151,14 @@ export async function runPlay({input,output,defaultUrl}){
     const [tool,wrongTool,change,wrongChange]=cases[n];
     await press(/물기·빛.*재기$/);await press('돌볼 화분의 잎 누르기');
     await press(wrongTool);assert.equal((await field(2)).cases[n].tool,'');checks.push('wrong-care-blocked-'+n);
+    await lookAgain(()=>press(tool),async()=>assert.equal(await page.locator('#focus-targets').getByRole('button',{name:/물 붓기|옮기기$/}).count(),0));
     // The right tool opens a hands-on step (A17): tilt the can three times, or carry the pot into the light.
     await press(tool);await page.waitForTimeout(600);assert.equal((await field(2)).cases[n].tool,'');await snap('04-care-action-'+n);checks.push('care-action-step-'+n);
     if(n===0)for(let i=0;i<3;i++){await press('물뿌리개 기울여 물 붓기');await page.waitForTimeout(1100);}
     else await press('화분을 빛이 드는 곳으로 옮기기');
     await waitObjective('돌보기 전과 나중 모습을 비교해 봐. 무엇이 달라졌니?');await snap('04-care-'+n);
     await press(wrongChange);assert.equal((await field(2)).cases[n].comparison,'');checks.push('wrong-comparison-blocked-'+n);
+    await lookAgain(()=>press(change),async()=>assert.equal((await field(2)).cases[n].comparison,''));
     await press(change);
     // The second pot may open by itself; press 「다른 화분 조사」 only while it is offered.
     if(!n){await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).field.chapters[2].case===1||/다른 화분 조사/.test(document.querySelector('#next')?.innerText||''),KEY,{timeout:15000});
@@ -163,16 +173,19 @@ export async function runPlay({input,output,defaultUrl}){
    await press('A-01 이름표 옮기기');await press('사과나무 이름표');await press('B-01 이름표 옮기기');await press('봉선화 이름표');
    await waitObjective('새봄의 식물은 어디에서 왔을까? 이름표 줄을 이어 줘.');await snap('05-seasons');
    await press('사과나무: 떨어진 씨앗에 잇기');assert.deepEqual((await field(3)).classifications,{});checks.push('wrong-identity-blocked');
+   await lookAgain(()=>press('사과나무: 지난겨울 모습에 잇기'),async()=>assert.deepEqual((await field(3)).classifications,{}));
    await press('사과나무: 지난겨울 모습에 잇기');await press('봉선화: 떨어진 씨앗에 잇기');
    await waitObjective('식물 카드를 한해살이와 여러해살이로 나눠 봐.');
    const many='여러해살이 · 여러 해 동안 살아 상자',once='한해살이 · 한 해 살고 씨앗을 남겨 상자';
    await press('장미 카드 옮기기');await press(once);assert.deepEqual((await field(3)).transfers,{});checks.push('wrong-transfer-blocked');
+   await lookAgain(async()=>{await press('장미 카드 옮기기');await press(many);},async()=>assert.deepEqual((await field(3)).transfers,{}));
    for(const [card,box] of [['장미',many],['콩',once],['해바라기',once]]){await press(card+' 카드 옮기기');await press(box);}
    await finished(3);await concept(3);await nextZone(3);
   }
   // 생명 시계탑: 쪽지마다 맞는 증거 사진 → 발견과 관찰 약속 → 시계 돌리기
   await waitObjective('쪽지를 읽고 네가 직접 찾은 증거 사진을 골라 줘.');
   await press('물 조건 비교 실험 증거로 선택');assert.deepEqual((await field(4)).records,[]);checks.push('wrong-evidence-blocked');
+  await lookAgain(()=>press(/확대 관찰 증거로 선택$/),async()=>assert.deepEqual((await field(4)).records,[]));
   for(const pattern of [/확대 관찰 증거로 선택$/,/조건 비교 실험 증거로 선택$/,/돌봄 기록 증거로 선택$/,/^이름표를 단 .*증거로 선택$/])await press(pattern);
   assert.equal((await field(4)).records.length,4);await snap('06-evidence');
   await page.locator('#next',{hasText:'연구 노트 쓰기'}).waitFor();await click('#next');

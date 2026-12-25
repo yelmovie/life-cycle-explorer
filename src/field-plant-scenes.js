@@ -64,6 +64,8 @@ export function renderPlantRoom(v,ctx,phase){
   }else{card(275,302,300,165);label(275,302,'내 첫 예상\n'+names[r.run.prediction],24,275);}
   const days=[0,r.photos.find(d=>d>=2&&d<=4),r.photos.find(d=>d>=6)];
   days.forEach((day,i)=>{const x=590+i*235;observationMat(x,302,215,165);for(const[side,dx]of [['a',-43],['b',43]]){const frame=seedObservation({...r,day},side);v.pic('pot'+frame.level,x+dx,290,84,100);v.text(x+dx,335,side.toUpperCase(),18,60);}label(x,367,day+'일 노트 사진',20,180);});
+  // The last day's photo shows both pots side by side.
+  v.lookAt('pots',1060,302,215,165);
   // One placement answers both questions: which pot sprouted, and which condition was different.
   // The reflection on the first prediction follows from the learner's own choice, so it is told, not asked.
   const lastDay=days[2],done=r.reason===r.variable&&r.report?.result==='b';
@@ -73,7 +75,6 @@ export function renderPlantRoom(v,ctx,phase){
    observationMat(x,575,300,190);
    v.pic('pot'+frame.level,x,560,110,130);
    v.text(x,648,`화분 ${side.toUpperCase()} · ${lastDay}일`,20,260);
-   v.lookAt('pots',x,575,300,190);
    if(!done)drop(x,575,300,190,'reason-'+side,`화분 ${side.toUpperCase()}에 꼬리표 붙이기`);
   }
   if(done){
@@ -222,8 +223,9 @@ export function renderPlantRoom(v,ctx,phase){
   // picture itself; its name appears only afterwards, as a tag on the care page.
   const sick=885,y=462,size=350;
   for(const [x,key,name] of [[395,'pot3','건강한 화분'],[sick,frames[0],'돌볼 화분']]){
-   observationMat(x,y,400,400);v.shadow(x,y+size*.42,size*.63);v.pic(key,x,y,size);v.lookAt('pots',x,y,400,400);label(x,682,name,23,300);
+   observationMat(x,y,400,400);v.shadow(x,y+size*.42,size*.63);v.pic(key,x,y,size);label(x,682,name,23,300);
   }
+  v.lookAt('pots',395,y,400,400);
   // Both readings belong to the troubled pot, so they hang over it alone.
   cardText(sick,218,400,56,`물기 ${isLight?'충분':'부족'} · 빛 ${isLight?'부족':'충분'}`);
   let pinBusy=false;

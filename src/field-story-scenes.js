@@ -68,7 +68,9 @@ export function renderStoryRoom(v,ctx,phase){
    : [own[0],other[0],own.find(r=>r.id!==own[0]?.id),available((task.chapter+2)%4)[0]];
   if(saved&&!examples.includes(saved))examples[2]=saved;
   const candidates=[...new Set(examples.filter(Boolean))];
-  if(task.chapter%2===1)candidates.reverse();
+  // Dealt once per question, so the place of a photo never tells the answer.
+  if(ctx.ui.deal?.request!==task.request)ctx.ui.deal={request:task.request,ids:candidates.map(r=>[Math.random(),r.id]).sort((a,b)=>a[0]-b[0]).map(([,id])=>id)};
+  candidates.sort((a,b)=>ctx.ui.deal.ids.indexOf(a.id)-ctx.ui.deal.ids.indexOf(b.id));
   const x0=640-(candidates.length-1)*132;
   const links=v.add.graphics();
   const heading=paper(640,299,1020,116);
@@ -80,12 +82,12 @@ export function renderStoryRoom(v,ctx,phase){
    v.label(x,211,(linked?'✓ ':'')+region,19,230);
    if(linked&&c!==task.chapter)links.lineStyle(4,0xa94934,.9).lineBetween(x,223,x,247).fillStyle(0xa94934,.9).fillCircle(x,244,6);
   });
-  candidates.forEach((r,i)=>photo(r,x0+i*264,514,240,226,{
+  candidates.forEach((r,i)=>{photo(r,x0+i*264,514,240,226,{
    caption:r.title,onTap:()=>{
     const result=ctx.emit('act',{type:'book-evidence',payload:{id:r.id,request:task.request}});
     if(result?.ok)ctx.emit('clock-tick');
    }
-  }));
+  });v.lookAt('photo-'+r.id,x0+i*264,514,240,226);});
   return;
  }
 

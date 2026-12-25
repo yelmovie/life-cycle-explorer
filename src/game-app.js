@@ -24,6 +24,7 @@ import {createDotoVoice} from './doto-voice.js';
 import {layoutMapDoors} from './map-door-layout.js';
 import {installBackGuard} from './back-guard.js';
 import {autoPlayable} from './field-autoplay.js';
+import {createChoiceLock} from './choice-lock.js';
 import {openConcept} from './field-concepts.js';
 import {openCinema} from './field-cinema.js';
 import {COMPANION_ART,companionLine,companionMapLine,companionDiscoveryLine,stageProgress,hintTarget,missHintLevel,onlyPoints} from './field-companion.js';
@@ -98,7 +99,7 @@ function updateGuide(speak=false){
  const phase=mode()==='room'?roomPhase(s.field):null;
  const {key,text}=currentGuideLine(phase);
  const focused=document.activeElement;
- guidePoint.hidden=!phase||!hintTarget(phase);
+ guidePoint.hidden=!phase||!ui.lock&&!hintTarget(phase);
  guideMore.hidden=!phase||ui.hintLevel!==0;
  if((focused===guideMore||focused===guidePoint)&&focused.hidden)(guidePoint.hidden?guideClose:guidePoint).focus({preventScroll:true});
  if(opening||guideLineKey!==key||guideText.textContent!==text){
@@ -132,7 +133,7 @@ function view(next){
  if(next==='room'){s.resumeRoom=true;armIdleHint();}
  if(next!=='map')clearEncounters();
  audio.setMusicTheme('main');s.fieldView=next;
- Object.assign(ui,{selection:null,guide:false,message:'',play:false,autoPlay:false,mapHand:false,travelChapter:null,hintLevel:0,hintReturn:null,dial:null,carePour:null,life:null,crossSection:false,plantFrames:null,waterFx:false,tempFx:false,misses:0});
+ Object.assign(ui,{selection:null,guide:false,message:'',play:false,autoPlay:false,mapHand:false,travelChapter:null,hintLevel:0,hintReturn:null,dial:null,carePour:null,life:null,crossSection:false,plantFrames:null,waterFx:false,tempFx:false,misses:0,lock:null});
  clearTimeout(statusTimer);$('status').classList.remove('visible');
  // Stop the old room's inputs and hide its canvas before exposing the new room label.
  setFieldReady(false);focusTargets([]);
@@ -390,20 +391,28 @@ function requestDoor(chapter){
 }
 // Doto steps in by himself: after a quiet spell (once per page) or after two misses in a row.
 let idleHintTimer=null,missStreak=0,idleHintShown='';
-function pointInstead(){const phase=mode()==='room'&&roomPhase(s.field);if(!onlyPoints(phase,focusItems))return false;ctx.scene?.showHint?.(hintTarget(phase));return true;}
+function pointInstead(){const phase=mode()==='room'&&roomPhase(s.field);if(!onlyPoints(phase,focusItems))return false;pointHint();return true;}
+// While the answers are locked the place to press is the picture to look at again, not an answer.
+function pointHint(){const look=ui.lock?.look;ctx.scene?.showHint?.(look?{test:label=>label===look}:hintTarget(roomPhase(s.field)),look?ctx.scene.lookTargets:undefined);}
 function autoHint(missed=false){
  if(mode()!=='room'||previewOriginal||ui.guide||ui.autoPlay||modal.open||!fieldReady||document.hidden)return;
  const phase=roomPhase(s.field),key=s.field.active+':'+phase+(onlyPoints(phase,focusItems)?':point':'');
  if(!missed&&(roomUI(s,ui).nextAction!=='hint'||idleHintShown===key))return;
- idleHintShown=key;if(pointInstead())return;if(missed)ui.hintLevel=Math.max(ui.hintLevel,missHintLevel(phase));ui.guide=true;updateGuide(true);ctx.scene?.showHint?.(hintTarget(phase));
+ idleHintShown=key;if(pointInstead())return;if(missed)ui.hintLevel=Math.max(ui.hintLevel,missHintLevel(phase));ui.guide=true;updateGuide(true);pointHint();
 }
 function armIdleHint(){clearTimeout(idleHintTimer);idleHintTimer=setTimeout(()=>autoHint(),15000);}
-// Runs after the scene is redrawn, or the redraw would wipe the outlines. From the second miss on a page
-// the pictures to compare get the outline, never the answer itself.
-function countMiss(ok,look){
+// Runs after the scene is redrawn, or the redraw would wipe the outlines.
+function countMiss(ok){
  if(ok){missStreak=0;return;}
  if(++missStreak>=2){missStreak=0;autoHint(true);}
- if(look&&ui.misses>=2)ctx.scene?.showHint?.(new RegExp(`^${look}$`),ctx.scene.lookTargets);
+}
+// A wrong answer locks the answers of its page until the picture it points to is pressed and looked at again.
+// The scene marks that picture (lookAt). Nothing is saved or counted, and a page without that picture never locks.
+function lockAnswers(type,look){ui.lock=Object.assign(createChoiceLock({pick:[type],look:[look]}),{look});ui.lock.press(type,{missed:true});}
+function lookAgain(){
+ const look=ui.lock?.look;if(ui.lock?.press(look)!=='open')return;
+ ui.lock=null;announce('이제 다시 골라 봐.');render();ctx.scene?.refresh();
+ if(look.startsWith('photo-'))void dialogs.record(look.slice(6));
 }
 document.addEventListener('pointerdown',armIdleHint,true);document.addEventListener('keydown',armIdleHint,true);
 // A press on the scene puts Doto's card away and still reaches the button underneath,
@@ -428,23 +437,26 @@ function autoFlow(type){
  if(phase==='ready'&&c<4&&!f.completed.includes(c)&&!f.discoveryVisit)flowAfter(1400,()=>!s.field.completed.includes(c),completeChapter);
 }
 function act(type,payload={}){
- const before=roomPhase(s.field);
+ const before=roomPhase(s.field),keys=document.activeElement?.closest?.('#focus-targets');
+ if(ui.lock?.press(type)==='block'){const message='돋보기가 붙은 그림을 먼저 눌러 봐.';ui.selection=null;announce(message,true);ctx.scene?.refresh();return {ok:false,message};}
  const result=type==='quest-answer'?applyQuest(s.field,payload):fieldAction(s.field,type,payload);
  if(result.ok)holdObservation(s.field,before,type);
  const changed=roomPhase(s.field)!==before;
  if(mode()==='room')hideGuide();
- ui.selection=null;if(!result.ok)ui.misses=(ui.misses||0)+1;
+ ui.selection=null;if(!result.ok)ui.misses=(ui.misses||0)+1;if(result.look)lockAnswers(type,result.look);
  if(result.ok&&type==='seed-condition'){if(payload.key==='water')ui.waterFx=true;if(payload.key==='warm')ui.tempFx=true;}
  announce(result.message,!result.ok);
  if(result.ok){
   audio.playSfx(type.includes('photo')?'photo':changed?'success':['inspect','observation-look'].includes(type)?'inspect':['seed-day','care-day','season','animal-time'].includes(type)?'time':'place');
   if(type==='inspect')ui.message=FORM_TRAITS[payload.form][payload.spot];
-  if(changed)Object.assign(ui,{guide:false,message:'',pending:false,recordPage:0,hintLevel:0,misses:0});
+  if(changed)Object.assign(ui,{guide:false,message:'',pending:false,recordPage:0,hintLevel:0,misses:0,lock:null});
  }
  persist();render();
  // Keep the hand-held lens at the last specimen between sightings.
  if(type!=='observation-look'||changed)ctx.scene?.refresh();
- countMiss(result.ok,result.look);
+ if(ui.lock&&!ctx.scene?.lookTargets?.some(({label})=>label===ui.lock.look)){ui.lock=null;render();}
+ if(ui.lock&&keys)$('focus-targets').querySelector('[aria-label^=돋보기가]')?.focus({preventScroll:true});
+ countMiss(result.ok);
  if(result.ok&&/^(seed|animal|season)-photo$/.test(type))notebook.capture(type,payload);
  if(result.ok&&mode()==='room'&&!previewOriginal)autoFlow(type);
  return result;
@@ -469,7 +481,7 @@ function pickGuide(d){const q=s.field.chapters[s.field.active],tool={water:'물�
 // Browser back: close an open window, else room → map → title (B13). The in-app back button does the same.
 let backGuard=null;
 function syncBack(){backGuard??=installBackGuard({needed:()=>mode()!=='title'||!!document.querySelector('dialog[open]')||rewardLayerOpen()||ui.guide,back:()=>{if(rewardLayerOpen())return;const open=document.querySelector('dialog[open]');if(open){open.close();return;}if(ui.guide){closeGuide();return;}if(mode()==='room')view('map');else if(mode()==='map')view('title');}});backGuard();}
-function startCare(t,tool){if(!t||tool!==t.variable||t.measured.length<2||!t.symptom||t.tool)return false;ui.selection=null;ui.carePour={key:s.field.active+':'+s.field.chapters[s.field.active].case,tool,amount:0};render();ctx.scene?.refresh();return true;}
+function startCare(t,tool){if(ui.lock||!t||tool!==t.variable||t.measured.length<2||!t.symptom||t.tool)return false;ui.selection=null;ui.carePour={key:s.field.active+':'+s.field.chapters[s.field.active].case,tool,amount:0};render();ctx.scene?.refresh();return true;}
 function drop(data){const {kind,target}=data,q=s.field.chapters[s.field.active];let type,p={};
  if(kind==='film'&&target.startsWith('film-')){type='film-move';p={from:data.from,to:Number(target.slice(5))};}
  else if(['soil','seed'].includes(kind)&&target.startsWith('pot-')){const side=target.slice(4),prep=q.rounds[q.round].prepared[side];type='seed-prepare';p=kind==='soil'?{side,soil:true}:{side,seeds:Math.min(3,prep.seeds+1)};}
@@ -512,6 +524,7 @@ const ctx={get s(){return s;},saveStatus:()=>G.getSaveStatus(storage),saveDraft(
  if(type==='travel-cancel'){if(Number.isInteger(ui.travelChapter)){ui.travelChapter=null;render();}return;}
  if(type==='arrived'){ui.travelChapter=null;if(villainBlocks(data)){render();villainNotice();return;}if(fieldUnlocked(s.field,data)){fieldAction(s.field,'chapter-enter',{chapter:data});view('room');}else{render();lockedDoor(data);}return;}
  if(type==='select'){ui.selection=data;audio.playSfx('select');$('status').textContent=pickGuide(data).picked;$('status').classList.add('visible');clearTimeout(statusTimer);statusTimer=setTimeout(()=>$('status').classList.remove('visible'),2200);return;}if(type==='target'){if(ui.selection)drop({...ui.selection,target:data});else announce('먼저 옮길 도구나 사진을 고른 다음, 이 자리를 눌러 줘.',true);return;}if(type==='drop'){drop(data);return;}if(type==='act')return act(data.type,data.payload);
+ if(type==='look-again'){lookAgain();return;}
  if(type==='tower-finished'){
   if(mode()!=='room'||roomPhase(s.field)!=='tower-run'||!act('tower-run').ok)return;
   if(!previewOriginal&&act('chapter-complete',{chapter:4}).ok){ui.pendingRestoreChapter=4;view('map');finale();}
@@ -547,11 +560,11 @@ function action(name,b){void audio.initAudio(s.audio);audio.playSfx('click');
  if(name==='reward-continue'){if(Number(b.dataset.chapter)===4){finale();return;}modal.close();return;}
  if(name==='reward-concept'){const c=Number(b.dataset.chapter);if(s.field.completed.includes(c))concept(c,true);return;}
  if(name==='time-stop'){act(b.dataset.type,b.dataset.type==='season'?{step:Number(b.dataset.value)}:{day:Number(b.dataset.value)});return;}
- if(name==='hint-more'){ui.message='';ui.hintLevel=Math.min(1,ui.hintLevel+1);updateGuide(true);return;}if(name==='hint-point'){closeGuide();ctx.scene?.showHint?.(hintTarget(roomPhase(s.field)));return;}
+ if(name==='hint-more'){ui.message='';ui.hintLevel=Math.min(1,ui.hintLevel+1);updateGuide(true);return;}if(name==='hint-point'){closeGuide();pointHint();return;}
  if(name==='sound'){const on=s.audio.bgm||s.audio.sfx||s.audio.voice;if(on){ui.previousAudio={...s.audio};s.audio.bgm=false;s.audio.sfx=false;s.audio.voice=false;}else s.audio=ui.previousAudio||{...s.audio,sfx:true,voice:true};if(!s.audio.voice){stopGuideVoice();stopVoice();}audio.updateAudio(s.audio);persist();render();return;}
  if(name==='audio-bgm'||name==='audio-sfx'||name==='audio-voice'){const k=name.slice(6);s.audio[k]=!s.audio[k];if(!s.audio.voice){stopGuideVoice();stopVoice();}audio.updateAudio(s.audio);persist();render();settings();return;}
  if(name==='guide'){if(ui.guide){closeGuide();return;}if(pointInstead())return;if(mode()==='map'&&Number.isInteger(ui.travelChapter))ctx.scene?.cancelTravel?.();ui.hintReturn=b;ui.guide=true;if(!ui.pending)ui.message='';ui.pending=false;updateGuide(true);return;}if(name==='hint-close'){closeGuide();return;}if(name==='door'||name==='door-next'){if(name==='door-next')modal.close();requestDoor(Number(b.dataset.chapter));return;}if(name==='step'){ctx.scene?.step(Number(b.dataset.x),Number(b.dataset.y));return;}
- if(name==='next'){if(mode()==='map'){const c=FIELD_CHAPTERS.findIndex((_,i)=>!s.field.completed.includes(i)&&fieldUnlocked(s.field,i));if(c<0)dialogs.story();else requestDoor(c);return;}if(previewOriginal){const chapter=s.field.active,phase=stageProgress(chapter,roomPhase(s.field),true).nextPhase;if(phase){s.field=previewFieldForPhase(s.field,chapter,phase);Object.assign(ui,{selection:null,play:false,autoPlay:false,guide:false,message:''});render();ctx.scene?.refresh();}else if(chapter<4){s.field=previewFieldForPhase(s.field,chapter+1,stageProgress(chapter+1,'',true).firstPhase);view('room');}else view('map');return;}const next=roomUI(s,ui).nextAction;if(next==='complete'){completeChapter();return;}if(next==='hint'){if(pointInstead())return;ui.hintReturn=b;ui.message='';ui.guide=true;updateGuide(true);ctx.scene?.showHint?.(hintTarget(roomPhase(s.field)));return;}if(next==='story-info'){dialogs.storyInfo();return;}if(next==='tower-start'){
+ if(name==='next'){if(mode()==='map'){const c=FIELD_CHAPTERS.findIndex((_,i)=>!s.field.completed.includes(i)&&fieldUnlocked(s.field,i));if(c<0)dialogs.story();else requestDoor(c);return;}if(previewOriginal){const chapter=s.field.active,phase=stageProgress(chapter,roomPhase(s.field),true).nextPhase;if(phase){s.field=previewFieldForPhase(s.field,chapter,phase);Object.assign(ui,{selection:null,play:false,autoPlay:false,guide:false,message:'',lock:null});render();ctx.scene?.refresh();}else if(chapter<4){s.field=previewFieldForPhase(s.field,chapter+1,stageProgress(chapter+1,'',true).firstPhase);view('room');}else view('map');return;}const next=roomUI(s,ui).nextAction;if(next==='complete'){completeChapter();return;}if(next==='hint'){if(pointInstead())return;ui.hintReturn=b;ui.message='';ui.guide=true;updateGuide(true);pointHint();return;}if(next==='story-info'){dialogs.storyInfo();return;}if(next==='tower-start'){
   const start=ctx.scene?.startTower;if(!start||b.disabled)return;b.disabled=true;start();return;
  }if(next==='observation-done'){releaseObservation(s.field);Object.assign(ui,{guide:false,message:'',pending:false,hintLevel:0});audio.playSfx('success');render();ctx.scene?.refresh();return;}act(next);return;}
  if(name==='map-fit'){if(mode()!=='map')return;ui.mapOverview=!ui.mapOverview;ctx.scene?.setMapOverview?.(ui.mapOverview);render();return;}if(name==='map-hand'){if(mode()!=='map')return;if(ui.mapOverview){ui.mapOverview=false;ctx.scene?.setMapOverview?.(false);}ui.mapHand=!ui.mapHand;ctx.scene?.setMapHand?.(ui.mapHand);render();return;}if(name==='autoplay'){ui.autoPlay=!ui.autoPlay;render();if(ui.autoPlay)ctx.scene?.autoPlay?.();return;}if(name==='film-play'){ui.play=!ui.play;render();ctx.scene?.refresh();return;}if(name==='cross-section'){ui.crossSection=!ui.crossSection;ctx.scene?.refresh();return;}
@@ -589,7 +602,7 @@ document.addEventListener('input',e=>{
   const status=modal.querySelector('[data-draft-status]');if(status)status.textContent='초안 보관됨 · 제출은 「설명 기록」을 눌러 줘.';
  }
 });
-document.addEventListener('change',e=>{const b=e.target;if(b.matches('[data-preview-phase]')&&previewOriginal){s.field=previewFieldForPhase(s.field,s.field.active,b.value);Object.assign(ui,{selection:null,play:false,autoPlay:false,guide:false});render();ctx.scene?.refresh();return;}if(b.dataset.time)act(b.dataset.time,b.dataset.time==='animal-time'?{animal:b.dataset.animal,step:Number(b.value)}:b.dataset.time==='season'?{step:Number(b.value)}:{day:Number(b.value)});});
+document.addEventListener('change',e=>{const b=e.target;if(b.matches('[data-preview-phase]')&&previewOriginal){s.field=previewFieldForPhase(s.field,s.field.active,b.value);Object.assign(ui,{selection:null,play:false,autoPlay:false,guide:false,lock:null});render();ctx.scene?.refresh();return;}if(b.dataset.time)act(b.dataset.time,b.dataset.time==='animal-time'?{animal:b.dataset.animal,step:Number(b.value)}:b.dataset.time==='season'?{step:Number(b.value)}:{day:Number(b.value)});});
 document.addEventListener('input',e=>{if(e.target.id==='bgm-volume'){s.audio.volume=Number(e.target.value)/100;audio.updateAudio(s.audio);$('bgm-volume-value').textContent=e.target.value+'%';persist();}
  if(e.target.id==='sfx-volume'){s.audio.sfxVolume=Number(e.target.value)/100;audio.updateAudio(s.audio);$('sfx-volume-value').textContent=e.target.value+'%';persist();}});
 modal.addEventListener('toggle',e=>{const detail=e.target;if(detail instanceof HTMLDetailsElement&&detail.open&&detail.classList.contains('settings-section')){for(const sibling of detail.parentElement.children)if(sibling!==detail&&sibling instanceof HTMLDetailsElement)sibling.open=false;}},true);

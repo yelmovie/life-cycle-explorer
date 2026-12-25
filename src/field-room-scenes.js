@@ -113,11 +113,11 @@ export function renderFieldRoom(v,ctx){
    if(tying){
     // The loose end of the spring plant's tag line is carried (or a source is tapped) to last winter's plant or to the seeds.
     for(const [id,x,name,rootX,rootY,winterArt,seedArt] of [['apple',452,'사과나무',452,452,'winter','appleSeeds'],['balsam',825,'봉선화',870,440,'balsamDry','balsamSeedPile']]){
+     v.lookAt('line-'+id,x,330,320,300);
      const answer=q.classifications[id],sources=[['same',x-88,winterArt,'지난겨울 모습'],['new',x+88,seedArt,'떨어진 씨앗']],sy=572;
      const string=v.add.graphics().setDepth(3),tie=(tx,ty,color=0xb2945a)=>string.clear().lineStyle(7,color,.95).lineBetween(rootX,rootY,tx,ty);
      for(const [value,sx,art,caption] of sources){
       v.paper(sx,sy,164,150);v.pic(art,sx,sy-14,112);v.text(sx,sy+56,v.screenScale()<.7?caption.split(' ').at(value==='same'?0:-1):caption,18,156);
-      v.lookAt('line-'+id,sx,sy,164,150);
       if(!answer)v.drop(sx,sy,164,150,id+'-'+value,name+': '+caption+'에 잇기',()=>act('plant-classify',{plant:id,answer:value}));
      }
      if(answer){const [,sx]=sources.find(([value])=>value===answer);tie(sx,sy-68,0x5d8a4a);v.label(x,680,answer==='same'?'✓ 작년 그 나무야 · A-01':'✓ 새로 자란 봉선화야 · B-02',21,345);continue;}
@@ -155,7 +155,8 @@ export function renderFieldRoom(v,ctx){
     const example=bin==='many'?'apple':'balsam',sorted=cards.filter(c=>q.transfers[c.id]===bin);
     // Centre the example strip and any sorted cards together inside the box.
     const stripW=188,total=stripW+(sorted.length?20+sorted.length*100-4:0),sx=x-total/2+stripW/2;
-    v.lookAt('boxes',sx,y+6,stripW+8,92);
+    // Only the box that was chosen is looked at again: a lens in the other one would sit under the very next guess.
+    v.lookAt('box-'+bin,sx,y+6,stripW+8,92);
     if(group==='plant')yearStrip(example,sx,y-8,[0,3,4],{gap:64,endsOnly:v.screenScale()<.7});
     else for(const [key,dx,size] of i?[['dog',-46,96],['puppy',46,70]]:[['adult',-46,92],['egg',46,46]])v.pic(key,sx+dx,y+6,size);
     if(v.screenScale()>=.7)v.text(sx,y+70,group==='plant'?example==='apple'?'예: 사과나무':'예: 봉선화':i?'예: 개와 강아지':'예: 나비와 알',18/Math.min(1,v.screenScale()),230,'#4a3a1a');

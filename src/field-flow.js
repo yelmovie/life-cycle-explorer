@@ -70,5 +70,6 @@ export function roomUI(s,ui){
   if(phase==='tower-run'){objective='네 증거가 모두 모였어. 시계를 깨울 차례야!';next='시계 돌리기';nextAction='tower-start';}
  }
  if(observationHeld(f)){const tied=phase==='plant-identity';next=tied?'다 이었어요':'관찰을 마쳤어요';nextAction='observation-done';objective=tied?'이어진 줄을 봐. 두 식물은 겨울을 다르게 보냈어.':'마지막 날 A와 B를 0일 모습과 비교해 봐. 어디가 달라졌니?';}
+ if(ui?.lock)objective='돋보기가 붙은 그림을 눌러 다시 보면, 또 고를 수 있어.';
  return {phase,objective,controls,next,nextAction,guide:r.guide};
 }

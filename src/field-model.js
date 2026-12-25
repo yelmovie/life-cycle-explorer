@@ -192,7 +192,7 @@ const actionChapter = type => type.startsWith('seed-') ? 1 : type.startsWith('ca
 
 export function fieldAction(field, type, payload={}) {
   const done = message => ({ok:true,message});
-  // `look` names the spot the learner should compare again; the scene outlines it from the second miss on.
+  // `look` names the picture to compare again. The answers stay locked until the learner presses it.
   const fail = (message,look) => {
     field.attempts.push({chapter:field.active,action:type,message});
     if (field.attempts.length > 60) field.attempts.shift();
@@ -459,7 +459,7 @@ function comparisonAction(field,data,type,p,done,fail) {
     const card = SORT_CARDS.find(c => c.id === p.card);
     if (!card) return fail('분류할 생물 카드를 골라 줘.');
     if (!Object.keys(data.transfers).length) data.sortMisses??=0;
-    if (p.bin !== card.bin) {if (data.sortMisses!==undefined) data.sortMisses+=1; return fail(`${card.clue} 상자 속 ${card.group === 'plant' ? '이름표 줄' : '그림'}과 견줘 봐.`,'boxes');}
+    if (p.bin !== card.bin) {if (data.sortMisses!==undefined) data.sortMisses+=1; return fail(`${card.clue} 상자 속 ${card.group === 'plant' ? '이름표 줄' : '그림'}과 견줘 봐.`,'box-'+p.bin);}
     data.transfers[card.id] = card.bin; return done(`맞아! ${card.why}${keepBetterSort(field,data)}`);
   }
   return fail('생명의 시간을 비교할 활동을 다시 골라 줘.');
@@ -473,7 +473,7 @@ function bookAction(field,data,type,p,done,fail) {
     const chapter = record.fieldEvidence.chapter;
     const task=type==='book-evidence'?TOWER_EVIDENCE_TASKS.find(item=>item.request===p.request):null;
     if(type==='book-evidence'&&(!task||task.chapter!==chapter||(task.request==='season'?record.fieldEvidence.type!=='season':!claimFits(task.request,record,data)))){
-      return fail(TOWER_CLAIMS.find(claim=>claim.request===p.request)?.clue||'겨울과 다음 봄의 이름표를 비교한 식물 사진을 찾아봐.');
+      return fail(TOWER_CLAIMS.find(claim=>claim.request===p.request)?.clue||'겨울과 다음 봄의 이름표를 비교한 식물 사진을 찾아봐.','photo-'+record.id);
     }
     if (p.slot !== undefined && p.slot !== chapter) return fail(`이 사진은 ${TOWER_REGIONS[chapter]}에서 모은 기록이야. 같은 지역 칸을 찾아봐.`);
     // One record per region: a new pick replaces that socket's old record.
