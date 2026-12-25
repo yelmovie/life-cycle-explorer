@@ -2,7 +2,7 @@ import {bindDirectionPad,MAP_VECTORS} from './map-controls.js';
 import {reducedMotion} from './game-motion.js';
 import * as G from './game-model.js';
 import {objectParticle} from './field-writing.js';
-import {fieldAction,storeFieldDraft,fieldRecords,fieldUnlocked} from './field-model.js';
+import {fieldAction,storeFieldDraft,fieldRecords,fieldUnlocked,sortCards} from './field-model.js';
 import {FIELD_CHAPTERS,FORM_TRAITS,FORM_NAMES,SORT_CARDS} from './field-content.js';
 import {roomPhase,roomUI,holdObservation,releaseObservation,observationHeld} from './field-flow.js';
 import {applyQuest,questInfo} from './field-quests.js';
@@ -74,7 +74,7 @@ function currentGuideLine(phase){
   const {step,clue}=questInfo(s.field);
   return companionDiscoveryLine(s.field.active,step,clue);
  }
- if(phase)return companionLine(phase,ui.hintLevel);
+ if(phase)return companionLine(phase==='transfer'&&sortCards(s.field.chapters[3])[0].group==='animal'?'transfer-animal':phase,ui.hintLevel);
  const chapter=FIELD_CHAPTERS.findIndex((_,i)=>!s.field.completed.includes(i));
  return chapter<0?companionMapLine():companionMapLine(chapter,FIELD_CHAPTERS[chapter].title);
 }
@@ -440,7 +440,7 @@ function pickGuide(d){const q=s.field.chapters[s.field.active],tool={water:'물�
  :d.kind==='sensor'?[(d.sensor==='both'?'물기·빛':d.sensor==='water'?'물기':'빛')+' 재는 도구','잴 화분을 눌러 줘.']
  :d.kind==='seed-reason'?[(d.reason==='water'?'물':'온도')+' 꼬리표','싹이 난 화분을 눌러 붙여 줘.']
  :d.kind==='care-tool'?[tool[d.tool],'돌볼 화분을 눌러 줘.']
- :d.kind==='birth'?['다음 세대 카드','알맞은 설명 칸을 눌러 줘.']
+ :d.kind==='line'?['이름표 줄','아래 두 그림 가운데 하나에 이어 줘.']
  :d.kind==='tag'?[(d.plant==='apple'?'A-01':'B-01')+' 이름표',(d.plant==='apple'?'사과나무':'봉선화')+'를 눌러 붙여 줘.']
  :d.kind==='sort'?[(SORT_CARDS.find(c=>c.id===d.card)?.name||'생물')+' 카드','알맞은 상자를 눌러 줘.']
  :d.kind==='record'?[(fieldRecords(s.field).find(r=>r.id===d.id)?.title||'이')+' 기록','기록판의 같은 장소 칸에 놓아 줘.']
@@ -461,9 +461,8 @@ function drop(data){const {kind,target}=data,q=s.field.chapters[s.field.active];
  else if(kind==='sensor'&&target==='plant'){type='care-measure';p={sensor:data.sensor};}
  else if(kind==='symptom'&&['dry','pale'].includes(target)){type='care-pin';p={symptom:target};}
  else if(kind==='care-tool'&&target==='plant'){const t=q.cases?.[q.case];if(startCare(t,data.tool))return;type='care-tool';p={tool:data.tool};}
- else if(kind==='birth'&&target.startsWith('birth-')){type='animal-generation';p={answer:target.slice(6)};}
  else if(kind==='tag'&&target==='plant-'+data.plant){type='plant-tag';p={plant:data.plant};}
- else if(kind==='identity'&&target.startsWith('plant-')){type='plant-classify';p={plant:target.slice(6),answer:data.answer};}
+ else if(kind==='line'&&target?.startsWith(data.plant+'-')){type='plant-classify';p={plant:data.plant,answer:target.slice(data.plant.length+1)};}
  else if(kind==='sort'&&target?.startsWith('sort-')){type='transfer';p={card:data.card,bin:target.slice(5)};}
  else if(kind==='record'&&target.startsWith('slot-')){type='book-record';p={id:data.id,slot:Number(target.slice(5))};}
  else if(kind==='claim'&&target.startsWith('evid-')){type='help-match';p={request:data.request,recordId:target.slice(5)};}

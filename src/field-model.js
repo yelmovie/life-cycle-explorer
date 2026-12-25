@@ -420,8 +420,7 @@ function comparisonAction(field,data,type,p,done,fail) {
   }
   if (type === 'animal-generation') {
     if (![0,3].every(step => data.animals.butterfly.photos.includes(step)) || ![0,2].every(step => data.animals.dog.photos.includes(step))) return fail('각 동물의 처음과 다 자란 모습을 먼저 남겨 보자.');
-    if (p.answer !== 'different') return fail('강아지가 태어난 뒤에 어미 개는 어디에 있어? 두 그림을 견줘 봐.');
-    data.generation = p.answer; return done('한살이가 이어져도 다음 세대는 새로 태어난 생명이라는 것을 찾았어.');
+    data.generation = 'different'; return done('한살이가 이어져도 아기는 새로 태어난 생명이야. 이제 식물에도 이름표를 달아 보자.');
   }
   if (type === 'plant-tag') {
     if (!animalDone(data)) return fail('동물 두 종류의 한살이를 먼저 비교해 보자.');
@@ -436,7 +435,7 @@ function comparisonAction(field,data,type,p,done,fail) {
     data.season = p.step;
     if ([0,3,4].includes(p.step)) for (const plant of ['apple','balsam']) data.plantPhotos=unique([...data.plantPhotos,`${plant}-${p.step}`]);
     // Seeing both winter and next spring opens the same-or-new choice on this screen; no separate compare step.
-    if (!data.seasonCompared && plantsSeen(data)) {data.seasonCompared=true; return done('겨울과 다음 봄을 모두 봤어. 이름표 줄을 보고 같은 식물인지 골라 봐.');}
+    if (!data.seasonCompared && plantsSeen(data)) {data.seasonCompared=true; return done('겨울과 다음 봄을 모두 봤어. 새봄의 두 식물은 어디에서 왔을까?');}
     return done('살펴본 계절의 두 식물을 자동으로 기록했어.');
   }
   if (type === 'season-compare') {
@@ -451,8 +450,8 @@ function comparisonAction(field,data,type,p,done,fail) {
     if (!plantsSeen(data)) return fail('첫봄·겨울·다음 봄의 두 식물을 모두 기록해서 비교해 보자.');
     if (!['apple','balsam'].includes(p.plant)) return fail('이름표를 단 두 식물을 비교해 보자.');
     const answer = p.plant === 'apple' ? 'same' : 'new';
-    if (p.answer !== answer) return fail(`${p.plant === 'apple' ? '사과나무' : '봉선화'} 이름표 줄을 첫봄부터 끝까지 따라가 봐. 중간에 끊긴 곳이 있어?`,'line-'+p.plant);
-    data.classifications[p.plant] = p.answer; return done('작년 식물이 살아남은 것과 씨앗에서 새 식물이 자란 것을 구별했어.');
+    if (p.answer !== answer) return fail(p.plant === 'apple' ? '새봄 사과나무의 크기와 이름표를 다시 봐. 씨앗이 한 해 만에 저만큼 자랄까?' : '지난겨울 봉선화 줄기를 다시 봐. 거기서 푸른 잎이 돋을 수 있을까?','line-'+p.plant);
+    data.classifications[p.plant] = p.answer; return done(p.plant === 'apple' ? '겨울을 견딘 줄기에서 다시 잎이 났어. 작년 그 사과나무야!' : '떨어진 씨앗에서 새싹이 났어. 새로 자란 봉선화에 B-02 이름표를 달았어!');
   }
   if (type === 'transfer') {
     if (!classificationsDone(data)) return fail('사과나무와 봉선화의 이름표 기록을 먼저 비교해 보자.');

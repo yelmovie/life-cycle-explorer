@@ -8,7 +8,7 @@ import {renderQuestRoom,questReady,DISCOVERY_MISSIONS} from './field-quests.js';
 import {fieldRecords,sortCards} from './field-model.js';
 import {FIELD_CHAPTERS,FORM_NAMES,FORM_TRAITS} from './field-content.js';
 
-const ROOM_ART=[['fieldClearing','egg','larva','pupa','adult','leaf','observationLens'],['bg2','vessel','soil','seed0','pot0','pot1','pot2','pot3','watercan','watercanPour','thermometer','heatMat','lamp','timeWheel'],['bg4','dry','pale','paleRecover1','paleRecover2','dryRecover1','pot3','watercan','lamp','shade','lightSensor','moistureSensor','timeWheel'],['gardenSeasons','egg','larva','pupa','adult','puppy','dogYoung','dog','timeWheel','seasonCompass','appleSpring','appleSummer','apple','winter','balsam','balsamDry','balsamSprout','balsamSeeds','rose'],['towerRoomSleep','towerRoomAwake','towerEvidenceBoard',...storyRoomAssets]];
+const ROOM_ART=[['fieldClearing','egg','larva','pupa','adult','leaf','observationLens'],['bg2','vessel','soil','seed0','pot0','pot1','pot2','pot3','watercan','watercanPour','thermometer','heatMat','lamp','timeWheel'],['bg4','dry','pale','paleRecover1','paleRecover2','dryRecover1','pot3','watercan','lamp','shade','lightSensor','moistureSensor','timeWheel'],['gardenSeasons','egg','larva','pupa','adult','puppy','dogYoung','dog','timeWheel','seasonCompass','appleSpring','appleSummer','apple','winter','balsam','balsamDry','balsamSprout','balsamSeeds','balsamSeedPile','appleSeeds','rose'],['towerRoomSleep','towerRoomAwake','towerEvidenceBoard',...storyRoomAssets]];
 const QUEST_ART=[['leaf','pupa','egg','larva','adult'],['vessel','pot0'],['pot3','pale'],['appleSpring','balsamSprout','storyCamera'],['storyCamera']];
 export const fieldRoomAssets=ctx=>[...new Set([...ROOM_ART[ctx.s.field.active],...(ctx.s.field.active===3?SORT_CARDS.map(c=>c.art).filter(Boolean):[]),...QUEST_ART[ctx.s.field.active],FIELD_CHAPTERS[ctx.s.field.active].art,'paperCard','rewardRays'])];
 const names={water:'물',warm:'온도',light:'빛'}, seasons=['첫봄','여름','가을','겨울','다음 봄'];
@@ -26,14 +26,14 @@ export function renderFieldRoom(v,ctx){
  const line=(x1,y1,x2,y2)=>v.add.graphics().lineStyle(5,0xffe8a9,.9).lineBetween(x1,y1,x2,y2);
  const tag=(x,y,text)=>v.label(x,y,text,22,250);
  const dayDial=(key,x,y,value,max,type,payload={},labels)=>{v.dial(key,x,y,value,max,'dial',labels);ctx.ui.dial={type,payload};};
- const choice=(x,y,w,text,fn,subject)=>{v.add.graphics().fillStyle(0xfff7d9).fillRoundedRect(x-w/2,y-26,w,52,14).lineStyle(3,0xa88a43).strokeRoundedRect(x-w/2,y-26,w,52,14);v.text(x,y,text,21,w-12,'#244d3c');v.click(x,y,w,52,fn,subject+': '+text);};
  // One plant's year as small photos on a tag line. An unbroken line means the
  // same plant lived on; for balsam the line breaks into a seed arrow before the
  // new B-02 sprout, so a new generation is visible, not just told.
  const yearStrip=(id,x,y,steps,{current=-1,shown=()=>true,gap=70}={})=>{
   const apple=id==='apple',arts=apple?APPLES:BALSAMS,xs=steps.map((_,i)=>x+(i-(steps.length-1)/2)*gap),by=y+44,line=v.add.graphics();
   for(let i=0;i<steps.length-1;i++){
-   if(!shown(steps[i])||!shown(steps[i+1]))continue;
+   // How the next spring joins the line is what the learner works out, so it stays open until then.
+   if(!shown(steps[i])||!shown(steps[i+1])||steps[i+1]===4&&!q.classifications[id])continue;
    if(apple||steps[i+1]!==4){line.lineStyle(6,0x5d8a4a,.95).lineBetween(xs[i],by,xs[i+1],by);continue;}
    for(let t=.15;t<.75;t+=.2)line.lineStyle(4,0x9b6a3a).lineBetween(xs[i]+(xs[i+1]-xs[i])*t,by,xs[i]+(xs[i+1]-xs[i])*(t+.1),by);
    line.fillStyle(0x9b6a3a).fillTriangle(xs[i+1]-24,by-7,xs[i+1]-24,by+7,xs[i+1]-12,by);
@@ -43,7 +43,7 @@ export function renderFieldRoom(v,ctx){
    v.add.graphics().fillStyle(0xfffbed,.96).fillRoundedRect(sx-27,y-27,54,54,10).lineStyle(on?4:2,on?0xd39b36:0xb9a676).strokeRoundedRect(sx-27,y-27,54,54,10);
    if(!shown(n)){v.text(sx,y,'?',24,40,'#8a7a55');return;}
    v.pic(arts[n],sx,y,48,48);
-   const chip=apple?'A-01':n===4?'B-02':n===3?'씨앗':'B-01',seed=!apple&&n===3,born=!apple&&n===4;
+   const chip=n===4&&!q.classifications[id]?'?':apple?'A-01':n===4?'B-02':n===3?'씨앗':'B-01',seed=!apple&&n===3,born=!apple&&n===4&&!!q.classifications[id];
    v.add.graphics().fillStyle(born?0xd6ecc9:seed?0xf6e2c8:0xfff4cf).fillRoundedRect(sx-27,by-12,54,24,8).lineStyle(2,born?0x3f7a4e:0x8a6a35).strokeRoundedRect(sx-27,by-12,54,24,8);
    v.text(sx,by,chip,15,52,born?'#21573b':seed?'#7a3f1c':'#4a3a1a');
   });
@@ -64,6 +64,24 @@ export function renderFieldRoom(v,ctx){
   if(phase==='animals'||phase==='animal-birth'){
    // Centres of the two easel boards painted in the garden background.
    const BX=[452,825],a=q.animals,reused=phase==='animals'&&[0,3].every(n=>a.butterfly.photos.includes(n));
+   if(phase==='animal-birth'){
+    // One name tag follows the mother from her own birth to now. Her line ends before the baby, which wears a new tag.
+    const still=reducedMotion(ctx.s.settings);
+    for(const [i,[mother,baby,name,line,size]] of [['adult','egg','나비',['egg','larva','pupa','adult'],[190,62]],['dog','puppy','개',['puppy','dogYoung','dog'],[180,130]]].entries()){
+     const x=BX[i],gap=66,xs=[...line,baby].map((_,n)=>x+(n-line.length/2)*gap),y=510,by=y+44,last=line.length;
+     v.label(x,205,i?'어미 개와 강아지':'어미 나비와 새 알',25,330);
+     v.pic(mother,x-72,345,size[0]);const child=[v.pic(baby,x+98,i?380:395,size[1])];
+     const string=v.add.graphics(),draw=t=>{string.clear().lineStyle(7,0x5d8a4a,.95).lineBetween(xs[0],by,xs[0]+(xs[last-1]-xs[0])*t,by);};
+     const chip=(cx,text,born)=>[v.add.graphics().fillStyle(born?0xd6ecc9:0xfff4cf).fillRoundedRect(cx-31,by-14,62,28,8).lineStyle(2,born?0x3f7a4e:0x8a6a35).strokeRoundedRect(cx-31,by-14,62,28,8),v.text(cx,by,text,16,62,born?'#21573b':'#4a3a1a')];
+     const box=(cx,key)=>[v.add.graphics().fillStyle(0xfffbed,.96).fillRoundedRect(cx-29,y-29,58,58,10).lineStyle(2,0xb9a676).strokeRoundedRect(cx-29,y-29,58,58,10),v.pic(key,cx,y,key==='egg'?26:50)];
+     line.forEach((key,n)=>box(xs[n],key));chip(xs[0],name+' 1');chip(xs[last-1],name+' 1');
+     child.push(...box(xs[last],baby),...chip(xs[last],name+' 2',true));
+     draw(still?1:0);
+     if(!still){child.forEach(o=>o.setAlpha(0));const t={v:0};v.tweens.add({targets:t,v:1,duration:1500,delay:400,ease:'Sine.easeInOut',onUpdate:()=>draw(t.v),onComplete:()=>v.tweens.add({targets:child,alpha:1,duration:450})});}
+    }
+    v.label(640,640,'어미의 이름표 줄은 아기에게 이어지지 않아.\n아기는 새 이름표를 달아.',24,900);
+    return;
+   }
    v.label(BX[0],205,reused?'나비의 숲에서 본 나비':'나비의 시간',25,345);v.label(BX[1],205,'개의 시간',26,300);
    if(reused){
     for(const [i,id] of ['egg','larva','pupa','adult'].entries()){
@@ -72,40 +90,46 @@ export function renderFieldRoom(v,ctx){
      v.text(x,y+62,FORM_NAMES[id],19,124);
     }
     v.label(BX[0],554,'내가 관찰한 한살이',21,300);
-   }else v.pic(['egg','larva','pupa','adult'][phase==='animal-birth'?3:a.butterfly.step],BX[0],345,phase==='animal-birth'?200:a.butterfly.step===0?160:230);
+   }else v.pic(['egg','larva','pupa','adult'][a.butterfly.step],BX[0],345,a.butterfly.step===0?160:230);
    v.pic(['puppy','dogYoung','dog'][a.dog.step],BX[1],345,250,230);
-   if(phase==='animals'){
     if(!reused)v.dial('timeWheel',BX[0],598,a.butterfly.step,3,'animal-dial-butterfly',['알','애벌레','번데기','어른벌레'],168);
-    v.dial('timeWheel',BX[1],598,a.dog.step,2,'animal-dial-dog',['갓 태어난 강아지','어린 개','다 자란 개'],168);
-   }else{
-    v.pic('egg',BX[0],484,65);v.pic('puppy',BX[1],484,120);
-    choice(432,627,300,'부모와 다른 생명',()=>act('animal-generation',{answer:'different'}),'다음 세대');
-    choice(848,627,300,'부모와 같은 몸',()=>act('animal-generation',{answer:'same'}),'다음 세대');
-   }
+   v.dial('timeWheel',BX[1],598,a.dog.step,2,'animal-dial-dog',['갓 태어난 강아지','어린 개','다 자란 개'],168);
    return;
   }
   if(['tags','seasons','plant-identity'].includes(phase)){
-   const step=q.season,balsamNew=step===4&&phase!=='tags';
+   const tying=phase==='plant-identity',step=tying?4:q.season,balsamNew=step===4&&phase!=='tags';
    plant(APPLES[step],452,335,265);
    // Next spring: last year's B-01 plant is gone (a faded husk with its old tag); the sprout beside it is new.
    if(balsamNew){v.pic('balsamDry',730,410,110).setAlpha(.38);tagShape('B-01',738,470).setScale(.55).setAngle(16).setAlpha(.7);plant('balsamSprout',870,355,200);}
    else plant(BALSAMS[step],825,345,240);
    target(452,330,320,300,'plant-apple','사과나무 이름표');target(825,330,320,300,'plant-balsam','봉선화 이름표');
-   v.label(452,205,'사과나무'+(q.tags.includes('apple')?' · A-01':''),27,340);v.label(825,205,'봉선화'+(q.tags.includes('balsam')?(balsamNew?' · B-02':' · B-01'):''),27,340);
+   const bornTag=q.classifications.balsam==='new'?'B-02':'?';
+   v.label(452,205,'사과나무'+(q.tags.includes('apple')?' · A-01':''),27,340);v.label(825,205,'봉선화'+(q.tags.includes('balsam')&&!balsamNew?' · B-01':''),27,340);
    // Tags already hung show on the plant; unused tags wait in the tray below.
-   if(q.tags.includes('apple'))tagShape('A-01',548,250);if(q.tags.includes('balsam'))tagShape(balsamNew?'B-02':'B-01',915,250);
+   if(q.tags.includes('apple'))tagShape('A-01',548,250);if(q.tags.includes('balsam'))tagShape(balsamNew?bornTag:'B-01',915,250);
    if(phase==='tags'){v.label(640,535,'이름표 ↓',23,200);if(!q.tags.includes('apple'))nameTag('A-01',540,610,{plant:'apple'});if(!q.tags.includes('balsam'))nameTag('B-01',740,610,{plant:'balsam'});return;}
+   if(tying){
+    // The loose end of the spring plant's tag line is carried (or a source is tapped) to last winter's plant or to the seeds.
+    for(const [id,x,name,rootX,rootY,winterArt,seedArt] of [['apple',452,'사과나무',452,452,'winter','appleSeeds'],['balsam',825,'봉선화',870,440,'balsamDry','balsamSeedPile']]){
+     const answer=q.classifications[id],sources=[['same',x-88,winterArt,'지난겨울 모습'],['new',x+88,seedArt,'떨어진 씨앗']],sy=572;
+     const string=v.add.graphics().setDepth(3),tie=(tx,ty,color=0xb2945a)=>string.clear().lineStyle(7,color,.95).lineBetween(rootX,rootY,tx,ty);
+     for(const [value,sx,art,caption] of sources){
+      v.paper(sx,sy,164,150);v.pic(art,sx,sy-14,112);v.text(sx,sy+56,caption,18,156);
+      v.lookAt('line-'+id,sx,sy,164,150);
+      if(!answer)v.drop(sx,sy,164,150,id+'-'+value,name+': '+caption+'에 잇기',()=>act('plant-classify',{plant:id,answer:value}));
+     }
+     if(answer){const [,sx]=sources.find(([value])=>value===answer);tie(sx,sy-68,0x5d8a4a);v.label(x,680,answer==='same'?'✓ 작년 그 나무야 · A-01':'✓ 새로 자란 봉선화야 · B-02',21,345);continue;}
+     const end=v.add.container(x,sy-70,[v.add.circle(0,0,24,0xfff4cf).setStrokeStyle(5,0x8a6a35),v.text(0,0,'줄',18,40,'#4a3a1a')]).setSize(56,56).setDepth(6);
+     v.draggable(end,'line',{plant:id},name+' 이름표 줄 끝 옮기기');
+     tie(end.x,end.y);v.time.addEvent({delay:16,loop:true,callback:()=>tie(end.x,end.y)});
+    }
+    return;
+   }
    // Each plant's year sits under its easel, so last year and this year are compared side by side.
    const shown=id=>n=>n<=step||q.plantPhotos.includes(`${id}-${n}`);
    yearStrip('apple',452,525,[0,1,2,3,4],{current:step,shown:shown('apple')});yearStrip('balsam',825,525,[0,1,2,3,4],{current:step,shown:shown('balsam')});
-   v.lookAt('line-apple',452,539,344,92);v.lookAt('line-balsam',825,539,344,92);
    dayDial('seasonCompass',1115,470,step,4,'season',{},seasons);
    // The season dial runs by itself and #objective carries the question, so the canvas adds no sentence here.
-   if(phase!=='seasons')for(const [id,x,name] of [['apple',452,'사과나무'],['balsam',825,'봉선화']]){
-    const answer=q.classifications[id];
-    if(answer)v.label(x,640,answer==='same'?'✓ 작년 그 나무 · 겨울을 견뎠어':'✓ 씨앗에서 새로 자란 봉선화',21,340);
-    else{choice(x-84,640,150,'작년 그 식물',()=>act('plant-classify',{plant:id,answer:'same'}),name);choice(x+86,640,176,'새로 자란 식물',()=>act('plant-classify',{plant:id,answer:'new'}),name);}
-   }
    return;
   }
   if(phase==='transfer'){

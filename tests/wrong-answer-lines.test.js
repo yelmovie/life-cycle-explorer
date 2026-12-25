@@ -22,7 +22,6 @@ const WRONG=[
  ['맞춤 돌봄 2',pale('care'),'care-tool',{tool:'water'},['빛','부족','충분']],
  ['변화 비교 1',page(2,'care-compare'),'care-compare',{change:'more-leaves'},['섰','방향','처졌']],
  ['변화 비교 2',pale('care-compare'),'care-compare',{change:'shorter-stem'},['새잎','새로 자란','초록']],
- ['동물의 다음 세대',page(3,'animal-birth'),'animal-generation',{answer:'same'},['다음 세대','다른 생명','새로 태어난']],
  ['작년 식물(사과나무)',page(3,'plant-identity'),'plant-classify',{plant:'apple',answer:'new'},['작년','그 나무','같은 식물','남아']],
  ['작년 식물(봉선화)',page(3,'plant-identity'),'plant-classify',{plant:'balsam',answer:'same'},['새로 자란','씨앗','새싹','한 해']],
  ...SORT_CARDS.map(c=>['카드 '+c.name,page(3,'transfer'),'transfer',{card:c.id,bin:'wrong'},['여러해','한해','한 해','사과나무','봉선화','다른 상자','그대로','알을 낳','새끼를 낳']]),
@@ -52,8 +51,8 @@ test('a wrong answer is met with a question about where to look, never with the 
 test('every wrong answer in a room names the picture to compare, and the scene marks that picture',async()=>{
  const {readFile}=await import('node:fs/promises'),scenes=(await Promise.all(['observation','plant','room'].map(n=>readFile(new URL(`../src/field-${n}-scenes.js`,import.meta.url),'utf8')))).join('');
  for(const [where,field,type,payload] of WRONG){
-  if(['generation','animal-generation'].includes(type))continue;
+  if(type==='generation')continue;
   const {look}=fieldAction(field,type,payload);
-  assert.ok(look&&scenes.includes(`lookAt('${look}'`),`${where}: 견줄 그림 「${look}」 표시가 장면에 없어`);
+  assert.ok(look&&(scenes.includes(`lookAt('${look}'`)||/^line-/.test(look)&&scenes.includes("lookAt('line-'+id")),`${where}: 견줄 그림 「${look}」 표시가 장면에 없어`);
  }
 });

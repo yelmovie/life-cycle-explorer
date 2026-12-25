@@ -102,6 +102,8 @@ export const ART={
   "appleSummer": "assets/game/appleSummer.webp",
   "balsamSprout": "assets/game/balsamSprout.webp",
   "balsamSeeds": "assets/game/balsamSeeds.webp",
+  "balsamSeedPile": "assets/game/balsam-seed-pile-v1.webp",
+  "appleSeeds": "assets/game/apple-seeds-v1.webp",
   "dogYoung": "assets/field/dog-juvenile-v1.webp",
   "gardenSeasons": "assets/field/garden-seasons-v2.webp",
   "paperCard": "assets/field/paper-card-v1.webp",

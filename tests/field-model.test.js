@@ -151,8 +151,7 @@ test('animal clocks are independent and next generation is not the same individu
   act(field,'animal-time',{animal:'butterfly',step:3});assert.equal(field.chapters[3].animals.dog.step,0);
   assert.equal(fieldAction(field,'animal-generation',{answer:'different'}).ok,false);
   for (const animal of ['butterfly','dog']) for (const step of [0,animal === 'butterfly' ? 3 : 2]) {act(field,'animal-time',{animal,step});act(field,'animal-photo',{animal});}
-  assert.equal(fieldAction(field,'animal-generation',{answer:'same'}).ok,false);
-  act(field,'animal-generation',{answer:'different'});
+  act(field,'animal-generation');assert.equal(field.chapters[3].generation,'different');
   for (const plant of ['apple','balsam']) act(field,'plant-tag',{plant});
   act(field,'season',{step:4});
   for (const plant of ['apple','balsam']) act(field,'season-photo',{plant});

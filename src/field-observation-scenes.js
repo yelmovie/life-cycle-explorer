@@ -145,10 +145,13 @@ export function renderObservationRoom(v,ctx,phase){
   ['adult',STAGE_REASON_FORM,'larva'].forEach((form,i)=>button(270+i*370,596,340,64,'단서: '+trait(form),()=>act('film-reason',{clue:form})));
   return;
  }
- v.paper(390,400,360,320);v.pic('adult',390,370,260);
+ v.paper(390,400,360,320);v.pic('adult',390,350,250);
+ // The mother's tag line ends beside her; the new egg wears a tag of its own.
+ v.add.graphics().lineStyle(7,0x5d8a4a,.95).lineBetween(390,520,575,520).fillStyle(0x5d8a4a).fillCircle(575,520,7);
  v.paper(915,400,340,320);
+ for(const [x,y,tag,born] of [[390,520,'나비 1'],[915,543,'나비 2',true]]){v.add.graphics().fillStyle(born?0xd6ecc9:0xfff4cf).fillRoundedRect(x-52,y-19,104,38,10).lineStyle(3,born?0x3f7a4e:0x8a6a35).strokeRoundedRect(x-52,y-19,104,38,10);v.text(x,y,tag,20,98,born?'#21573b':'#4a3a1a');}
  v.text(915,330,'새 잎에서\n새로운 생명이 시작돼',28,300);v.drop(915,440,280,170,'next-egg','다음 세대의 새 알을 놓을 자리',()=>ctx.emit('target','next-egg'));
  v.dashedBox(915,455,280,150);
  const egg=v.pic('egg',650,440,160/3);v.marker(egg,48,'새 알');v.draggable(egg,'generation',{},'새 알을 고른 뒤 오른쪽 잎 자리 누르기');
- v.label(390,590,'알을 낳는 어른벌레',25,330);v.label(915,590,'새 알을 여기에 놓기',25,330);v.text(640,655,'어른벌레가 알로 바뀌는 게 아니라, 새 개체가 태어나.',23,1000);
+ v.label(390,590,'알을 낳는 어른벌레',25,330);v.label(915,590,'새 알을 여기에 놓기',25,330);v.label(640,650,'어미의 이름표 줄은 새 알에게 이어지지 않아.',23,1000);
 }
