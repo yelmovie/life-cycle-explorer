@@ -92,7 +92,7 @@ L34·L35는 L26과 같은 영상 파일 2개 안의 소리라서 파일 수를 �
 
 | 번호 | 파일(묶음) | 종류 | 만든 곳 | 만든 날·기록 위치 | 이용 조건 | 근거 파일 경로 | 상태 |
 |---|---|---|---|---|---|---|---|
-| L31 | 117개: `audio/jihoon-*.mp3` 19(taemin), `audio/goblin-*.mp3` 25(Man Bo, 2026-12-25에 씨앗 연구소·햇살 온실 10개를 같은 목소리·모델의 `-v2`로 교체), `audio/doto-hints-el/*.mp3` 69(2026-12-22에 `film-reason-0`·`film-reason-1` 2개 추가, 같은 목소리·모델)·`audio/npc-dialogue/el-doto-*.mp3` 2·`audio/doto-memo-el/*.mp3` 2(Deok su) | 목소리 | ElevenLabs `eleven_v4`, 라이브러리 목소리(실제 사람 복제 없음) | 2026-11-18, 줄마다 voice ID·생성 ID·해시 | ElevenLabs Creator 유료 요금제, 상업 이용 가능. 2026-11-18 계정 조회로 확인 | `docs/VOICE-FILL-20261118.json`, `assets/audio/doto-hints-el/provenance.json`, `assets/CREDITS.md`(2026-11-18 절), `_shared/voice-provenance-20261118.md` | 확인됨 |
+| L31 | 119개: `audio/jihoon-*.mp3` 19(taemin), `audio/goblin-*.mp3` 25(Man Bo, 2026-12-25에 씨앗 연구소·햇살 온실 10개를 같은 목소리·모델의 `-v2`로 교체), `audio/doto-hints-el/*.mp3` 71(2026-12-22에 `film-reason-0`·`film-reason-1` 2개, 2026-12-25에 `transfer-animal-0`·`transfer-animal-1` 2개 추가와 6개 교체, 같은 목소리·모델)·`audio/npc-dialogue/el-doto-*.mp3` 2·`audio/doto-memo-el/*.mp3` 2(Deok su) | 목소리 | ElevenLabs `eleven_v4`, 라이브러리 목소리(실제 사람 복제 없음) | 2026-11-18, 줄마다 voice ID·생성 ID·해시 | ElevenLabs Creator 유료 요금제, 상업 이용 가능. 2026-11-18 계정 조회로 확인 | `docs/VOICE-FILL-20261118.json`, `assets/audio/doto-hints-el/provenance.json`, `assets/CREDITS.md`(2026-11-18 절), `_shared/voice-provenance-20261118.md` | 확인됨 |
 | L32 | `audio/npc-dialogue/jihoon-hello.mp3`, `jihoon-clue.mp3`(taemin), `ipsae-hello.mp3`, `ipsae-clue.mp3`(Bee) (4개) | 목소리 | ElevenLabs Voice Library `eleven_v4` | 2026-11-13, 줄마다 voice ID·생성 ID·해시 | 기록 파일에 요금제 문구 없음. `_shared`: 「사용자 확인: 음성을 만든 시점에는 전부 유료 요금제」, 2026-11-18 오후 계정 조회 `starter` | `assets/audio/npc-dialogue/provenance.json`, `_shared/voice-provenance-20261118.md`(4번 표, 빈칸 4) | 근거 약함 |
 | L33 | `audio/npc-welcome.mp3` (도토 환영 인사. 문서상 2026-11-18부터 앱에서 안 씀) | 목소리 | 로컬 Qwen3-TTS-12Hz-1.7B-CustomVoice, 기본 합성 목소리 Sohee | 2026-11-09, 모델 리비전·시드·해시 | 모델 라이선스 Apache-2.0(출력물 권리 판단과는 별개라고 기록) | `docs/audio-provenance.json`, `docs/audio-generation-original.json`, `docs/AUDIO-PROVENANCE-20261109.md` | 확인됨 |
 | L34 | `video/intro.mp4`, `video/final.mp4` 안의 내레이션 소리 트랙 | 목소리 | ElevenLabs(2026-11-19 사용자 확인). 목소리 이름·생성 ID는 저장소에 없음 | 2026-11-13 | 사용자 확인: 그때 Starter 유료 요금제, 상업 이용 가능 | `assets/CREDITS.md`(2026-11-19 절), `_shared/voice-provenance-20261118.md`(빈칸 1) | 근거 약함 |
@@ -179,3 +179,10 @@ L34·L35는 L26과 같은 영상 파일 2개 안의 소리라서 파일 수를 �
 | L41 | `audio/wrong-soft.wav` | 효과음(오답) | Claude Code가 코드로 직접 합성(사인파 + 2·3배음, 도4 → 라♭3, 0.52초). 샘플·외부 서비스 없음 | 2026-12-06, 합성 방법은 `docs/reviews/AUDIO-FIX-20261206.md` | 저작물 원본을 쓰지 않은 자체 제작물 | `docs/reviews/AUDIO-FIX-20261206.md` | 확인됨 |
 
 - `audio/error.wav`(Kenney `question_001`, L28)는 지우지 않았고, 코드가 더 부르지 않아 빌드에서 빠진다.
+
+
+## 2026-12-25 작년 식물 찾기 씨앗 그림
+
+| 줄 | 파일 | 종류 | 만든 곳 | 날짜·근거 | 이용 조건 | 기록 | 상태 |
+|---|---|---|---|---|---|---|---|
+| L42 | `game/apple-seeds-v1.webp`, `game/balsam-seed-pile-v1.webp`(각 512×512) | 그림 | Codex 기본 이미지 생성 도구(GPT 이미지), 프로젝트 자체 생성. 앱의 `balsamSeeds`·`balsamDry` 그림을 화풍 참고로 넣음 | 2026-12-25, 사과 씨앗은 두 번째 그림을 씀(첫 그림은 씨방 모양이 틀려 버림) | L07과 같음 | `assets/CREDITS.md`(2026-12-25 절) | 확인됨 |

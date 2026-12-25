@@ -194,3 +194,10 @@
 ## 2026-12-22 도토 힌트 음성 2줄(단계 단서)
 
 나비의 숲 「단계 단서」 활동의 도토 힌트 두 줄(`assets/audio/doto-hints-el/film-reason-0.mp3`, `film-reason-1.mp3`)을 기존 도토 목소리 그대로 ElevenLabs API("Deok su", `eleven_v4`)로 만들었습니다. 음량은 다른 도토 대사와 같은 규격(-16.5 LUFS 안팎, 모노 44.1kHz 96kbps)으로 맞췄고, Whisper 받아쓰기로 문장을 확인했습니다. 줄마다 생성 ID·해시는 `assets/audio/doto-hints-el/provenance.json`에 있습니다. 권리 장부 L31.
+
+
+## 2026-12-25 씨앗 그림 2장과 도토 힌트 음성 8줄
+
+사계절 정원 「작년 식물 찾기」에서 떨어진 씨앗을 보여 주는 그림 두 장(`assets/game/apple-seeds-v1.webp`, `assets/game/balsam-seed-pile-v1.webp`)을 Codex 기본 이미지 생성 도구(GPT 이미지)로 만들었습니다. 투명 배경 PNG를 512px WebP로 줄이고 가장자리의 아주 옅은 번짐만 지웠습니다.
+
+화면 문장이 바뀐 도토 힌트 6줄(`film-reason-1`, `symptom-0`, `animal-birth-0`, `animal-birth-1`, `seasons-1`, `plant-identity-1`)을 다시 만들고, 동물 카드가 나올 때 쓰는 2줄(`transfer-animal-0`, `transfer-animal-1`)을 더했습니다. 기존 도토 목소리 그대로 ElevenLabs API("Deok su", `eleven_v4`)이며, 음량 규격과 받아쓰기 확인은 이전 줄과 같습니다. 줄마다 생성 ID·해시는 `assets/audio/doto-hints-el/provenance.json`에 있습니다.
