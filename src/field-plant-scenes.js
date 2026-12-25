@@ -242,9 +242,11 @@ export function renderPlantRoom(v,ctx,phase){
  // Tags hang only on what the learner pressed.
  if(phase==='care')for(const {feature} of r.observations||[]){const soil=feature==='dry-soil';label(soil?655:735,soil?505:268,'✓ '+CARE_SIGNS[feature],22,200).setDepth(4);}
  for(const [sensor,x]of [['water',350],['light',970]]){
-  const measured=r.measured.includes(sensor),low=sensor===r.variable;v.lookAt('meters',x,298,255,78);
+  const measured=r.measured.includes(sensor),low=sensor===r.variable;
   // After care nothing is re-measured, so the reading stays labelled as before care.
-  cardText(x,298,255,78,`${sensor==='water'?'흙의 물기':'받는 빛'}${after&&measured?' · 돌봄 전':''}\n${measured?(low?'부족':'충분'):'도구로 재어 봐'}`);
+  const read=cardText(x,298,255,78,`${sensor==='water'?'흙의 물기':'받는 빛'}${after&&measured?' · 돌봄 전':''}\n${measured?(low?'부족':'충분'):'도구로 재어 봐'}`);
+  // On a phone the words make the card taller, and the frame has to go round it, not through the words.
+  v.lookAt('meter-'+sensor,x,298,255,Math.max(78,read.height+16));
  }
  if(after)cardText(350,410,255,78,`적용한 돌봄\n${isLight?'빛이 드는 곳으로':'알맞게 물 주기'}`);
  if(phase==='measure'){

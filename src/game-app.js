@@ -27,7 +27,7 @@ import {autoPlayable} from './field-autoplay.js';
 import {createChoiceLock} from './choice-lock.js';
 import {openConcept} from './field-concepts.js';
 import {openCinema} from './field-cinema.js';
-import {COMPANION_ART,companionLine,companionMapLine,companionDiscoveryLine,stageProgress,hintTarget,missHintLevel,onlyPoints} from './field-companion.js';
+import {COMPANION_ART,companionLine,companionMapLine,companionDiscoveryLine,stageProgress,hintTarget,hintLook,missHintLevel,onlyPoints} from './field-companion.js';
 import {REWARD_CARDS,ownedRewardCards,wonRewardCards,rewardSlotsHtml,syncRewardSlots,winRewardCard,rewardCardDue,rewardCardPending,rewardLayerOpen,watchRewardLayer} from './reward-card-set.js';
 import {configureVoice,installVoiceStop,stopVoice,voiceBusy,villainSpeaking} from './voice-lines.js';
 
@@ -99,7 +99,7 @@ function updateGuide(speak=false){
  const phase=mode()==='room'?roomPhase(s.field):null;
  const {key,text}=currentGuideLine(phase);
  const focused=document.activeElement;
- guidePoint.hidden=!phase||!ui.lock&&!hintTarget(phase);
+ guidePoint.hidden=!phase||!hintTarget(phase);
  guideMore.hidden=!phase||ui.hintLevel!==0;
  if((focused===guideMore||focused===guidePoint)&&focused.hidden)(guidePoint.hidden?guideClose:guidePoint).focus({preventScroll:true});
  if(opening||guideLineKey!==key||guideText.textContent!==text){
@@ -391,12 +391,13 @@ function requestDoor(chapter){
 }
 // Doto steps in by himself: after a quiet spell (once per page) or after two misses in a row.
 let idleHintTimer=null,missStreak=0,idleHintShown='';
-function pointInstead(){const phase=mode()==='room'&&roomPhase(s.field);if(!onlyPoints(phase,focusItems))return false;pointHint();return true;}
+// While the answers are locked his recorded lines would ask for a move that is blocked, so he only points at the picture.
+function pointInstead(){const phase=mode()==='room'&&roomPhase(s.field);if(!phase||!ui.lock&&!onlyPoints(phase,focusItems))return false;pointHint();return true;}
 // While the answers are locked the place to press is the picture to look at again, not an answer.
-function pointHint(){const look=ui.lock?.look;ctx.scene?.showHint?.(look?{test:label=>label===look}:hintTarget(roomPhase(s.field)),look?ctx.scene.lookTargets:undefined);}
+function pointHint(){const phase=roomPhase(s.field),spots=ctx.scene?.lookTargets||[],look=ui.lock?.look||hintLook(phase,ui.hintLevel),marked=spots.some(({label})=>label===look);ctx.scene?.showHint?.(marked?{test:label=>label===look}:hintTarget(phase),marked?spots:undefined);}
 function autoHint(missed=false){
  if(mode()!=='room'||previewOriginal||ui.guide||ui.autoPlay||modal.open||!fieldReady||document.hidden)return;
- const phase=roomPhase(s.field),key=s.field.active+':'+phase+(onlyPoints(phase,focusItems)?':point':'');
+ const phase=roomPhase(s.field),key=s.field.active+':'+phase+(ui.lock?':lock':onlyPoints(phase,focusItems)?':point':'');
  if(!missed&&(roomUI(s,ui).nextAction!=='hint'||idleHintShown===key))return;
  idleHintShown=key;if(pointInstead())return;if(missed)ui.hintLevel=Math.max(ui.hintLevel,missHintLevel(phase));ui.guide=true;updateGuide(true);pointHint();
 }
@@ -404,7 +405,7 @@ function armIdleHint(){clearTimeout(idleHintTimer);idleHintTimer=setTimeout(()=>
 // Runs after the scene is redrawn, or the redraw would wipe the outlines.
 function countMiss(ok){
  if(ok){missStreak=0;return;}
- if(++missStreak>=2){missStreak=0;autoHint(true);}
+ if(++missStreak>=2&&!ui.lock){missStreak=0;autoHint(true);}
 }
 // A wrong answer locks the answers of its page until the picture it points to is pressed and looked at again.
 // The scene marks that picture (lookAt). Nothing is saved or counted, and a page without that picture never locks.
@@ -412,6 +413,7 @@ function lockAnswers(type,look){ui.lock=Object.assign(createChoiceLock({pick:[ty
 function lookAgain(){
  const look=ui.lock?.look;if(ui.lock?.press(look)!=='open')return;
  ui.lock=null;announce('이제 다시 골라 봐.');render();ctx.scene?.refresh();
+ if(missStreak>=2){missStreak=0;autoHint(true);}
  if(look.startsWith('photo-'))void dialogs.record(look.slice(6));
 }
 document.addEventListener('pointerdown',armIdleHint,true);document.addEventListener('keydown',armIdleHint,true);

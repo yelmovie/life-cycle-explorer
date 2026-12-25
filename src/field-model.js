@@ -97,10 +97,10 @@ export const TOWER_CLAIMS=[
   {request:'care',text:'식물은 물이나 빛이 부족하면 겉모습으로 신호를 보내.',accept:['care'],clue:'물기와 빛을 재고 돌본 뒤 달라진 기록을 찾아봐.'},
 ];
 export const TOWER_EVIDENCE_TASKS=[
-  {request:'observation',chapter:0,question:'어느 사진에서 동물의 몸을 확대해 자세히 살펴봤을까?'},
-  {request:'retry',chapter:1,question:'어느 사진이 한 조건을 바꾸고 싹의 차이를 살펴본 기록일까?'},
-  {request:'care',chapter:2,question:'어느 사진이 식물을 돌보기 전과 뒤를 비교한 기록일까?'},
-  {request:'season',chapter:3,question:'어느 사진이 이름표로 겨울과 다음 봄을 비교한 기록일까?'},
+  {request:'observation',chapter:0,question:'어느 사진에서 동물의 몸을 확대해 자세히 살펴봤을까?',check:'동물의 몸을 크게 살펴본 사진이야?'},
+  {request:'retry',chapter:1,question:'어느 사진이 한 조건을 바꾸고 싹의 차이를 살펴본 기록일까?',check:'조건 하나를 다르게 한 두 화분이 보여?'},
+  {request:'care',chapter:2,question:'어느 사진이 식물을 돌보기 전과 뒤를 비교한 기록일까?',check:'식물을 돌보기 전과 뒤의 모습이 보여?'},
+  {request:'season',chapter:3,question:'어느 사진이 이름표로 겨울과 다음 봄을 비교한 기록일까?',check:'겨울과 다음 봄의 이름표가 보여?'},
 ];
 // Each note names what the pinned record actually shows: the close-up's form, or the one condition an experiment changed.
 export function towerClaimText(field,claim){
@@ -386,7 +386,7 @@ function careAction(data,type,p,done,fail) {
   }
   if (type === 'care-tool') {
     if (task.measured.length < 2 || !task.symptom) return fail('물·빛을 잰 결과와 식물 모습을 먼저 확인해 줘.');
-    if (p.tool !== task.variable) return fail(p.tool==='light' ? '받는 빛 카드를 다시 읽어 봐. 빛이 모자란 화분일까?' : '흙의 물기 카드를 다시 읽어 봐. 물이 모자란 화분일까?','meters');
+    if (p.tool !== task.variable) return fail(p.tool==='light' ? '받는 빛 카드를 다시 읽어 봐. 빛이 모자란 화분일까?' : '흙의 물기 카드를 다시 읽어 봐. 물이 모자란 화분일까?','meter-'+p.tool);
     task.photos=unique([0,...task.photos]);
     task.tool = p.tool; return done('돌봄 전 모습이 남았어. 시간이 흐른 뒤 다시 관찰하자.');
   }
@@ -475,7 +475,7 @@ function bookAction(field,data,type,p,done,fail) {
     const chapter = record.fieldEvidence.chapter;
     const task=type==='book-evidence'?TOWER_EVIDENCE_TASKS.find(item=>item.request===p.request):null;
     if(type==='book-evidence'&&(!task||task.chapter!==chapter||(task.request==='season'?record.fieldEvidence.type!=='season':!claimFits(task.request,record,data)))){
-      return fail(TOWER_CLAIMS.find(claim=>claim.request===p.request)?.clue||'겨울과 다음 봄의 이름표를 비교한 식물 사진을 찾아봐.','photo-'+record.id);
+      return fail('네가 고른 사진을 다시 봐. '+(task?.check||'질문에 맞는 기록이야?'),'photo-'+record.id);
     }
     if (p.slot !== undefined && p.slot !== chapter) return fail(`이 사진은 ${TOWER_REGIONS[chapter]}에서 모은 기록이야. 같은 지역 칸을 찾아봐.`);
     // One record per region: a new pick replaces that socket's old record.

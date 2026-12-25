@@ -54,6 +54,6 @@ test('every wrong answer in a room names the picture to compare, and the scene m
  for(const [where,field,type,payload] of WRONG){
   if(type==='generation')continue;
   const {look}=fieldAction(field,type,payload);
-  assert.ok(look&&(scenes.includes(`lookAt('${look}'`)||/^line-/.test(look)&&scenes.includes("lookAt('line-'+id")||/^box-/.test(look)&&scenes.includes("lookAt('box-'+bin")),`${where}: 견줄 그림 「${look}」 표시가 장면에 없어`);
+  assert.ok(look&&(scenes.includes(`lookAt('${look}'`)||/^line-/.test(look)&&scenes.includes("lookAt('line-'+id")||/^box-/.test(look)&&scenes.includes("lookAt('box-'+bin")||/^meter-/.test(look)&&scenes.includes("lookAt('meter-'+sensor")),`${where}: 견줄 그림 「${look}」 표시가 장면에 없어`);
  }
 });
