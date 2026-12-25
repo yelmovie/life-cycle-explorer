@@ -100,9 +100,10 @@ export function renderPlantRoom(v,ctx,phase){
    const x=positions[side],p=r.prepared[side],state=seedObservation(r,side),cond=state.condition;
    observationMat(x,405,330,310);
    if(variable==='warm'&&cond.warm&&side==='b')v.pic('heatMat',x,505,250,150);
-   label(x,240,`화분 ${side.toUpperCase()}${side==='a'?' · 그대로':' · 바꿔 보기'}`,27,325);
+   // A phone in landscape keeps only the pot's name, and its captions move below the condition cards.
+   const small=v.screenScale()<.7;label(x,small?222:240,`화분 ${side.toUpperCase()}${small?'':side==='a'?' · 그대로':' · 바꿔 보기'}`,27,325);
    if(phase==='design'&&side==='b')drop(x,405,285,290,'pot-b','화분 B에 선택한 도구 놓기');
-   if(started){if(phase==='grow'&&ctx.ui.crossSection)rootLens('pot'+state.level,x,368);else fadeSpecimen('pot'+state.level,x,410,280,`seed-${q.round}-${side}`,day);if(!oneCaption||side==='a')label(oneCaption?(positions.a+positions.b)/2:x,630,potCaption(side),21,340).setDepth(3);}
+   if(started){if(phase==='grow'&&ctx.ui.crossSection)rootLens('pot'+state.level,x,368);else fadeSpecimen('pot'+state.level,x,410,280,`seed-${q.round}-${side}`,day);if(!oneCaption||side==='a')label(oneCaption?(positions.a+positions.b)/2:x,small?652:630,potCaption(side),21,340).setDepth(3);}
    else{
     specimen('vessel',x,410,280);
     if(p.soil){
@@ -125,7 +126,7 @@ export function renderPlantRoom(v,ctx,phase){
    rows.forEach(([name,art,va,vb],i)=>{
     const x=292+i*146,y=551,same=va===vb;
     v.add.graphics().fillStyle(same?0xfffbed:0xffefb8,.97).fillRoundedRect(x-69,y-51,138,102,14).lineStyle(same?2:5,same?0x5f7d45:0xd39b36).strokeRoundedRect(x-69,y-51,138,102,14).setDepth(4);
-    v.text(x,y-(roomy?34:28),roomy||!same?`${name} ${same?'같음':'다름'}`:name,20,130,same?'#356c47':'#8a5a12').setDepth(5);
+    v.text(x,y-(roomy?34:28),roomy||!same&&v.screenScale()>=.7?`${name} ${same?'같음':'다름'}`:name,20,130,same?'#356c47':'#8a5a12').setDepth(5);
     for(const [side,dx,value] of [['A',-34,va],['B',34,vb]]){
      const px=x+dx,py=y+(roomy?1:18),icon=v.pic(art,px,py,art==='seed0'?28:48).setDepth(5).setAlpha(value==='없음'?.28:1);
      if(value==='5°C')icon.setTint(0x8ec5f0);
@@ -193,9 +194,9 @@ export function renderPlantRoom(v,ctx,phase){
   }
   if(phase==='grow'){
    dial(1070,397,day,7,'seed-day');
-   if(r.photos.length)label(1065,582,`노트에 남은 날\n${r.photos.map(n=>n+'일').join(' · ')}`,21,275);
+   if(r.photos.length)label(v.screenScale()<.7?1092:1065,v.screenScale()<.7?640:582,`노트에 남은 날\n${r.photos.map(n=>n+'일').join(' · ')}`,21,275);
    // The roomy picture strip says 「같음」 on each card; the small layout shows names only, so it keeps the sentence.
-   v.text(650,190,'씨앗 종류와 환경에 따라 싹트는 때가 달라.'+(v.screenScale()<.9?' 두 화분의 빛·공기·흙·콩 수는 같아.':''),20,1080);
+   if(v.screenScale()>=.7)v.text(650,190,'씨앗 종류와 환경에 따라 싹트는 때가 달라.'+(v.screenScale()<.9?' 두 화분의 빛·공기·흙·콩 수는 같아.':''),20,1080);
   }
   if(phase==='seed-next')label(640,715,'물을 주고 22°C에 둔 콩에서 싹이 났어.\n다음에는 다른 조건을 하나만 바꿔 보자.',24,850);
   return true;

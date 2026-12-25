@@ -122,8 +122,8 @@ export async function runPlay({input,output,defaultUrl}){
    for(let round=0;round<2;round++){
     const q=await field(1);if(!['a','b'].every(k=>q.rounds[round].prepared[k].soil&&q.rounds[round].prepared[k].seeds===3))for(let n=0;n<2;n++)await press('같은 흙과 콩 세 알 넣기',0);
     if(!round){
-     await press('B만');assert.equal(await page.locator('#next').isVisible(),false);assert.equal((await field(1)).rounds[0].run,null);checks.push('prediction-alone-does-not-start');
-     await press(/^① /);assert.equal(await nextText(),'비교 실험 시작');await click('#next');
+     await press(/^① /);await pause(2600);assert.equal((await field(1)).rounds[0].run,null);checks.push('condition-alone-does-not-start');
+     await press('B만'); // the experiment starts by itself once B is changed and a prediction is chosen
     }else await press(/^① /);
     await waitObjective('노트에 남은 사진을 비교해 보자.');await snap('03-seed-'+round);
     const tags=['물을 다르게 했어 꼬리표 옮기기','온도를 다르게 했어 꼬리표 옮기기'];
