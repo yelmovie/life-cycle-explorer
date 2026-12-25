@@ -66,7 +66,7 @@ export function renderFieldRoom(v,ctx){
    const BX=[452,825],a=q.animals,reused=phase==='animals'&&[0,3].every(n=>a.butterfly.photos.includes(n));
    if(phase==='animal-birth'){
     // One name tag follows the mother from her own birth to now. Her line ends before the baby, which wears a new tag.
-    const still=reducedMotion(ctx.s.settings);
+    const still=reducedMotion(ctx.s.settings),tag=(name,n)=>v.screenScale()<.7?String(n):name+' '+n;
     for(const [i,[mother,baby,name,line,size]] of [['adult','egg','나비',['egg','larva','pupa','adult'],[190,62]],['dog','puppy','개',['puppy','dogYoung','dog'],[180,130]]].entries()){
      const x=BX[i],gap=66,xs=[...line,baby].map((_,n)=>x+(n-line.length/2)*gap),y=510,by=y+44,last=line.length;
      v.label(x,205,i?'어미 개와 강아지':'어미 나비와 새 알',25,330);
@@ -74,8 +74,8 @@ export function renderFieldRoom(v,ctx){
      const string=v.add.graphics(),draw=t=>{string.clear().lineStyle(7,0x5d8a4a,.95).lineBetween(xs[0],by,xs[0]+(xs[last-1]-xs[0])*t,by);};
      const chip=(cx,text,born)=>[v.add.graphics().fillStyle(born?0xd6ecc9:0xfff4cf).fillRoundedRect(cx-31,by-14,62,28,8).lineStyle(2,born?0x3f7a4e:0x8a6a35).strokeRoundedRect(cx-31,by-14,62,28,8),v.text(cx,by,text,16,62,born?'#21573b':'#4a3a1a')];
      const box=(cx,key)=>[v.add.graphics().fillStyle(0xfffbed,.96).fillRoundedRect(cx-29,y-29,58,58,10).lineStyle(2,0xb9a676).strokeRoundedRect(cx-29,y-29,58,58,10),v.pic(key,cx,y,key==='egg'?26:50)];
-     line.forEach((key,n)=>box(xs[n],key));chip(xs[0],name+' 1');chip(xs[last-1],name+' 1');
-     child.push(...box(xs[last],baby),...chip(xs[last],name+' 2',true));
+     line.forEach((key,n)=>box(xs[n],key));chip(xs[0],tag(name,1));chip(xs[last-1],tag(name,1));
+     child.push(...box(xs[last],baby),...chip(xs[last],tag(name,2),true));
      draw(still?1:0);
      if(!still){child.forEach(o=>o.setAlpha(0));const t={v:0};v.tweens.add({targets:t,v:1,duration:1500,delay:400,ease:'Sine.easeInOut',onUpdate:()=>draw(t.v),onComplete:()=>v.tweens.add({targets:child,alpha:1,duration:450})});}
     }
@@ -114,7 +114,7 @@ export function renderFieldRoom(v,ctx){
      const answer=q.classifications[id],sources=[['same',x-88,winterArt,'지난겨울 모습'],['new',x+88,seedArt,'떨어진 씨앗']],sy=572;
      const string=v.add.graphics().setDepth(3),tie=(tx,ty,color=0xb2945a)=>string.clear().lineStyle(7,color,.95).lineBetween(rootX,rootY,tx,ty);
      for(const [value,sx,art,caption] of sources){
-      v.paper(sx,sy,164,150);v.pic(art,sx,sy-14,112);v.text(sx,sy+56,caption,18,156);
+      v.paper(sx,sy,164,150);v.pic(art,sx,sy-14,112);v.text(sx,sy+56,v.screenScale()<.7?caption.split(' ').at(value==='same'?0:-1):caption,18,156);
       v.lookAt('line-'+id,sx,sy,164,150);
       if(!answer)v.drop(sx,sy,164,150,id+'-'+value,name+': '+caption+'에 잇기',()=>act('plant-classify',{plant:id,answer:value}));
      }
@@ -156,7 +156,7 @@ export function renderFieldRoom(v,ctx){
     v.lookAt('boxes',sx,y+6,stripW+8,92);
     if(group==='plant')yearStrip(example,sx,y-8,[0,3,4],{gap:64});
     else for(const [key,dx,size] of i?[['dog',-46,96],['puppy',46,70]]:[['adult',-46,92],['egg',46,46]])v.pic(key,sx+dx,y+6,size);
-    v.text(sx,y+70,group==='plant'?example==='apple'?'예: 사과나무 A-01':'예: 봉선화 B-01 → B-02':i?'예: 개와 강아지':'예: 나비와 알',16,200,'#4a3a1a');
+    if(v.screenScale()>=.7)v.text(sx,y+70,group==='plant'?example==='apple'?'예: 사과나무 A-01':'예: 봉선화 B-01 → B-02':i?'예: 개와 강아지':'예: 나비와 알',16,200,'#4a3a1a');
     sorted.forEach((c,n)=>card(sx+stripW/2+20+48+n*100,y+18,c,true));
    });
    return;

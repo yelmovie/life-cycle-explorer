@@ -40,10 +40,10 @@ export function renderPlantRoom(v,ctx,phase){
   draw(temp);const c=v.add.container(x,y,[art,g,txt]).setSize(80,h+90);
   c.setTemp=t=>{draw(t);txt.setText(Math.round(t)+'°C');return c;};return c;
  };
- // The glass pot already shows its roots: a big round lens over the pot enlarges the soil half of the same picture.
+ // The glass pot already shows its roots: a big round lens in place of the pot enlarges the soil half of the same picture.
  const rootLens=(key,x,y)=>{
-  const R=118,S=500,shape=v.make.graphics({add:false}).fillStyle(0xffffff).fillCircle(x,y,R);v.worldMasks.push(shape);
-  v.add.circle(x,y,R,0xfffbed).setDepth(2);v.pic(key,x,y-S*.19,S).setDepth(2).setMask(shape.createGeometryMask());
+  const R=108,S=540,shape=v.make.graphics({add:false}).fillStyle(0xffffff).fillCircle(x,y,R);v.worldMasks.push(shape);
+  v.add.circle(x,y,R,0xfffbed).setDepth(2);v.pic(key,x,y-S*.17,S).setDepth(2).setMask(shape.createGeometryMask());
   v.add.circle(x,y,R).setStrokeStyle(8,0xb88a3a).setDepth(2);
  };
  const check=(yes,text)=>`${yes?'✓':'○'} ${text}`;
@@ -102,7 +102,7 @@ export function renderPlantRoom(v,ctx,phase){
    if(variable==='warm'&&cond.warm&&side==='b')v.pic('heatMat',x,505,250,150);
    label(x,240,`화분 ${side.toUpperCase()}${side==='a'?' · 그대로':' · 바꿔 보기'}`,27,325);
    if(phase==='design'&&side==='b')drop(x,405,285,290,'pot-b','화분 B에 선택한 도구 놓기');
-   if(started){fadeSpecimen('pot'+state.level,x,410,280,`seed-${q.round}-${side}`,day);if(phase==='grow'&&ctx.ui.crossSection)rootLens('pot'+state.level,x,364);if(!oneCaption||side==='a')label(oneCaption?(positions.a+positions.b)/2:x,630,potCaption(side),21,340).setDepth(3);}
+   if(started){if(phase==='grow'&&ctx.ui.crossSection)rootLens('pot'+state.level,x,368);else fadeSpecimen('pot'+state.level,x,410,280,`seed-${q.round}-${side}`,day);if(!oneCaption||side==='a')label(oneCaption?(positions.a+positions.b)/2:x,630,potCaption(side),21,340).setDepth(3);}
    else{
     specimen('vessel',x,410,280);
     if(p.soil){
@@ -224,7 +224,7 @@ export function renderPlantRoom(v,ctx,phase){
    observationMat(x,y,400,400);v.shadow(x,y+size*.42,size*.63);v.pic(key,x,y,size);v.lookAt('pots',x,y,400,400);label(x,682,name,23,300);
   }
   // Both readings belong to the troubled pot, so they hang over it alone.
-  cardText(sick,218,400,56,`흙의 물기: ${isLight?'충분':'부족'} · 받는 빛: ${isLight?'부족':'충분'}`);
+  cardText(sick,218,400,56,`물기 ${isLight?'충분':'부족'} · 빛 ${isLight?'부족':'충분'}`);
   let pinBusy=false;
   const choose=(part,feature)=>{if(pinBusy)return;pinBusy=true;act('care-pin',{part,feature});};
   v.click(sick,y-size*.24,size*.9,size*.46,()=>choose('leaf',isLight?'pale-leaf':'drooping-leaf'),'돌볼 화분의 잎 누르기');

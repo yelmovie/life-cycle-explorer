@@ -112,6 +112,8 @@ export async function runPlay({input,output,defaultUrl}){
    const forms=['egg','larva','pupa','adult'],names={egg:'알',larva:'애벌레',pupa:'번데기',adult:'어른벌레'},slots=['첫 번째 자리','두 번째 자리','세 번째 자리','네 번째 자리'];
    for(let to=0;to<4;to++){if((await field(0)).order[to]===forms[to])continue;await press(names[forms[to]]+' 사진 옮기기');await press(slots[to]);await pause(400);}
    assert.deepEqual((await field(0)).order,forms);checks.push('film-order');
+   await waitObjective('이 단계인 줄 어떻게 알았어? 단서를 골라 줘.');
+   await press(/^단서: /,0);assert.equal((await field(0)).stageReason,'');checks.push('wrong-clue-blocked');await press(/^단서: /,1);
    await waitObjective('어른벌레가 낳은 알로 다음 세대를 이어 줘.');await snap('02-generation');
    await press('새 알을 고른 뒤 오른쪽 잎 자리 누르기');await press('다음 세대의 새 알을 놓을 자리');
    await finished(0);await concept(0);await nextZone(0);
@@ -137,7 +139,7 @@ export async function runPlay({input,output,defaultUrl}){
    const cases=[['알맞게 물 주기','빛이 드는 곳으로','축 처졌던 잎이 다시 섰어','잎의 수가 더 많아졌어'],['빛이 드는 곳으로','알맞게 물 주기','새로 자란 잎이 더 초록빛이야','길어진 줄기가 짧아졌어']];
    for(let n=0;n<2;n++){
     const [tool,wrongTool,change,wrongChange]=cases[n];
-    await press(/물기·빛.*재기$/);await press(/^② 잎/);
+    await press(/물기·빛.*재기$/);await press('돌볼 화분의 잎 누르기');
     await press(wrongTool);assert.equal((await field(2)).cases[n].tool,'');checks.push('wrong-care-blocked-'+n);
     // The right tool opens a hands-on step (A17): tilt the can three times, or carry the pot into the light.
     await press(tool);await page.waitForTimeout(600);assert.equal((await field(2)).cases[n].tool,'');await snap('04-care-action-'+n);checks.push('care-action-step-'+n);
@@ -154,14 +156,12 @@ export async function runPlay({input,output,defaultUrl}){
    await finished(2);await concept(2);await nextZone(2);
   }
   if(start<=3){ // 사계절 정원: 동물의 다음 세대, 이름표로 겨울·다음 봄 추적, 한해살이·여러해살이
-   await waitObjective('부모와 새로 태어난 생명은 같은 몸일까?');
-   await press('다음 세대: 부모와 같은 몸');assert.equal((await field(3)).generation,'');checks.push('wrong-generation-blocked');
-   await press('다음 세대: 부모와 다른 생명');
+   await waitObjective('어미의 이름표 줄이 아기 앞에서 어떻게 되는지 봐.');await click('#next');assert.equal((await field(3)).generation,'different');checks.push('birth-watched');
    await waitObjective('두 식물에 이름표를 달아 첫봄 모습을 기록해 줘.');
    await press('A-01 이름표 옮기기');await press('사과나무 이름표');await press('B-01 이름표 옮기기');await press('봉선화 이름표');
-   await waitObjective('이름표 줄을 보고 작년 그 식물인지, 새로 자란 식물인지 골라 줘.');await snap('05-seasons');
-   await press('사과나무: 새로 자란 식물');assert.deepEqual((await field(3)).classifications,{});checks.push('wrong-identity-blocked');
-   await press('사과나무: 작년 그 식물');await press('봉선화: 새로 자란 식물');
+   await waitObjective('새봄의 식물은 어디에서 왔을까? 이름표 줄을 이어 줘.');await snap('05-seasons');
+   await press('사과나무: 떨어진 씨앗에 잇기');assert.deepEqual((await field(3)).classifications,{});checks.push('wrong-identity-blocked');
+   await press('사과나무: 지난겨울 모습에 잇기');await press('봉선화: 떨어진 씨앗에 잇기');
    await waitObjective('식물 카드를 한해살이와 여러해살이로 나눠 봐.');
    const many='여러해살이 · 여러 해 동안 살아 상자',once='한해살이 · 한 해 살고 씨앗을 남겨 상자';
    await press('장미 카드 옮기기');await press(once);assert.deepEqual((await field(3)).transfers,{});checks.push('wrong-transfer-blocked');
