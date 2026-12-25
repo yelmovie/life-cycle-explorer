@@ -1,6 +1,6 @@
 import {TEXT_LIMITS,PLAN_LIMITS,preserveText,meaningfulText} from './field-writing.js';
 import {normalizeDiscovery} from './field-quest-state.js';
-import {SORT_CARDS,CORE_PLANT_CARDS,FORM_NAMES} from './field-content.js';
+import {SORT_CARDS,CORE_PLANT_CARDS,FORM_NAMES,dealCards} from './field-content.js';
 
 // The field notebook is independent of the earlier inquiry and expedition saves.
 // It contains observations made by the learner, never inferred chapter rewards.
@@ -69,7 +69,16 @@ const stageReasoned = chapter => [STAGE_REASON_FORM,'legacy'].includes(chapter.s
 const animalDone = chapter => chapter.animals.butterfly.photos.includes(0) && chapter.animals.butterfly.photos.includes(3) && chapter.animals.dog.photos.includes(0) && chapter.animals.dog.photos.includes(2) && chapter.generation === 'different';
 const plantsSeen = chapter => ['apple','balsam'].every(plant => chapter.tags.includes(plant) && [0,3,4].every(step => chapter.plantPhotos.includes(`${plant}-${step}`)));
 const classificationsDone = chapter => chapter.classifications.apple === 'same' && chapter.classifications.balsam === 'new';
-const transfersDone = chapter => SORT_CARDS.filter(card => CORE_PLANT_CARDS.includes(card.id)).every(card => chapter.transfers[card.id] === card.bin);
+// The first garden visit always sorts the same three cards; a replay carries its own deal.
+export const sortCards = chapter => (chapter.deck||CORE_PLANT_CARDS).map(id => SORT_CARDS.find(card => card.id === id));
+const transfersDone = chapter => sortCards(chapter).every(card => chapter.transfers[card.id] === card.bin);
+// A replay replaces the kept sort only when fewer cards went astray, so the first record never gets worse.
+function keepBetterSort(field,data) {
+  const kept=field.completed.includes(3) && field.snapshots?.[3], now=data.sortMisses||0, before=kept?.sortMisses||0;
+  if (!kept || !transfersDone(data)) return '';
+  if (now < before) {Object.assign(kept,copy({deck:data.deck||CORE_PLANT_CARDS,transfers:data.transfers,sortMisses:now})); return ' 지난번보다 잘했어. 이번 기록으로 바꿔 둘게.';}
+  return now > before ? ' 지난 기록이 더 좋아서 그대로 둘게.' : ' 지난번만큼 잘했어.';
+}
 
 export function fieldUnlocked(field, chapter) {
   return numberIn(chapter,0,4) && (field.preview === true || chapter === 0 || Array.from({length:chapter},(_,i) => i).every(i => field.completed.includes(i)));
@@ -207,7 +216,9 @@ export function fieldAction(field, type, payload={}) {
       if (!fieldReady(field,chapter)) return fail('완성한 탐사 기록을 확인한 뒤 다시 시작할 수 있어.');
       field.snapshots[chapter]=copy(field.chapters[chapter]);
     }
+    const lastDeck=field.chapters[3].deck||field.snapshots[3]?.deck;
     field.chapters[chapter]=initialField().chapters[chapter];
+    if (chapter===3) field.chapters[3].deck=dealCards(lastDeck);
     field.active=chapter;
     return done('완성한 기록과 보상은 간직했어. 이번에는 어떤 기록을 찾을지 다시 탐사해 보자.');
   }
@@ -271,7 +282,7 @@ export function fieldAction(field, type, payload={}) {
   }
   if (type.startsWith('seed-')) return seedAction(data,type,p,done,fail);
   if (type.startsWith('care-')) return careAction(data,type,p,done,fail);
-  if (field.active === 3) return comparisonAction(data,type,p,done,fail);
+  if (field.active === 3) return comparisonAction(field,data,type,p,done,fail);
   if (field.active === 4) return bookAction(field,data,type,p,done,fail);
   return fail('이 활동을 찾지 못했어.');
 }
@@ -393,7 +404,7 @@ function careAction(data,type,p,done,fail) {
   return fail('화분을 돌보는 활동을 다시 골라 줘.');
 }
 
-function comparisonAction(data,type,p,done,fail) {
+function comparisonAction(field,data,type,p,done,fail) {
   if (type === 'animal-time') {
     const limit = p.animal === 'butterfly' ? 3 : p.animal === 'dog' ? 2 : -1;
     if (!numberIn(p.step,0,limit)) return fail('각 동물의 시간 손잡이를 따로 움직여 보자.');
@@ -445,8 +456,8 @@ function comparisonAction(data,type,p,done,fail) {
     if (!classificationsDone(data)) return fail('사과나무와 봉선화의 이름표 기록을 먼저 비교해 보자.');
     const card = SORT_CARDS.find(c => c.id === p.card);
     if (!card) return fail('분류할 생물 카드를 골라 줘.');
-    if (p.bin !== card.bin) return fail(`${card.clue} 상자 속 이름표 줄과 견줘 봐.`,'boxes');
-    data.transfers[card.id] = card.bin; return done(`맞아! ${card.why}`);
+    if (p.bin !== card.bin) {data.sortMisses=(data.sortMisses||0)+1; return fail(`${card.clue} 상자 속 ${card.group === 'plant' ? '이름표 줄' : '그림'}과 견줘 봐.`,'boxes');}
+    data.transfers[card.id] = card.bin; return done(`맞아! ${card.why}${keepBetterSort(field,data)}`);
   }
   return fail('생명의 시간을 비교할 활동을 다시 골라 줘.');
 }
@@ -603,6 +614,9 @@ export function restoreField(raw) {
     if (object(c3.classifications).apple === 'same') comparison.classifications.apple='same';
     if (object(c3.classifications).balsam === 'new') comparison.classifications.balsam='new';
   }
+  const deck=unique(array(c3.deck).filter(id => SORT_CARDS.some(card => card.id === id)));
+  if (deck.length === 3 && new Set(deck.map(id => SORT_CARDS.find(card => card.id === id).group)).size === 1) comparison.deck=deck;
+  if (numberIn(c3.sortMisses,1,9999)) comparison.sortMisses=c3.sortMisses;
   if (classificationsDone(comparison)) {
     const saved = object(c3.transfers);
     // Saves from the old two-question version count as a finished sort.

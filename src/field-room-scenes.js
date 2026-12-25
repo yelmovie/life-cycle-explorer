@@ -1,11 +1,11 @@
-import {SORT_CARDS,SORT_BINS,CORE_PLANT_CARDS} from './field-content.js';
+import {SORT_CARDS,SORT_BINS} from './field-content.js';
 import {reducedMotion} from './game-motion.js';
 import {roomPhase} from './field-flow.js';
 import {renderObservationRoom} from './field-observation-scenes.js';
 import {renderPlantRoom} from './field-plant-scenes.js';
 import {renderStoryRoom,storyRoomAssets} from './field-story-scenes.js';
 import {renderQuestRoom,questReady,DISCOVERY_MISSIONS} from './field-quests.js';
-import {fieldRecords} from './field-model.js';
+import {fieldRecords,sortCards} from './field-model.js';
 import {FIELD_CHAPTERS,FORM_NAMES,FORM_TRAITS} from './field-content.js';
 
 const ROOM_ART=[['fieldClearing','egg','larva','pupa','adult','leaf','observationLens'],['bg2','vessel','soil','seed0','pot0','pot1','pot2','pot3','watercan','watercanPour','thermometer','heatMat','lamp','timeWheel'],['bg4','dry','pale','paleRecover1','paleRecover2','dryRecover1','pot3','watercan','lamp','shade','lightSensor','moistureSensor','timeWheel'],['gardenSeasons','egg','larva','pupa','adult','puppy','dogYoung','dog','timeWheel','seasonCompass','appleSpring','appleSummer','apple','winter','balsam','balsamDry','balsamSprout','balsamSeeds','rose'],['towerRoomSleep','towerRoomAwake','towerEvidenceBoard',...storyRoomAssets]];
@@ -109,10 +109,9 @@ export function renderFieldRoom(v,ctx){
    return;
   }
   if(phase==='transfer'){
-   // 생물 탐정 분류: unsorted cards on top, two answer boxes below. Animals first, then plants.
-   const group='plant';
-   const cards=SORT_CARDS.filter(x=>CORE_PLANT_CARDS.includes(x.id)),left=cards.filter(x=>q.transfers[x.id]!==x.bin);
-   v.label(640,205,`사과나무처럼 살까, 봉선화처럼 살까?  ${cards.length-left.length}/${cards.length}`,24,1000);
+   // 생물 탐정 분류: unsorted cards on top, two answer boxes below. A replay may deal animals instead of plants.
+   const cards=sortCards(q),group=cards[0].group,left=cards.filter(x=>q.transfers[x.id]!==x.bin);
+   v.label(640,205,`${group==='plant'?'사과나무처럼 살까, 봉선화처럼 살까?':'나비처럼 태어날까, 개처럼 태어날까?'}  ${cards.length-left.length}/${cards.length}`,24,1000);
    const card=(x,y,c,small=false)=>{
     const w=small?96:150,h=small?104:170,g=v.add.graphics().fillStyle(0xfffbed).fillRoundedRect(-w/2,-h/2,w,h,14).lineStyle(3,0x8a6a35).strokeRoundedRect(-w/2,-h/2,w,h,14);
     const parts=[g];
@@ -130,8 +129,10 @@ export function renderFieldRoom(v,ctx){
     const example=bin==='many'?'apple':'balsam',sorted=cards.filter(c=>q.transfers[c.id]===bin);
     // Centre the example strip and any sorted cards together inside the box.
     const stripW=188,total=stripW+(sorted.length?20+sorted.length*100-4:0),sx=x-total/2+stripW/2;
-    yearStrip(example,sx,y-8,[0,3,4],{gap:64});v.lookAt('boxes',sx,y+6,stripW+8,92);
-    v.text(sx,y+70,example==='apple'?'예: 사과나무 A-01':'예: 봉선화 B-01 → B-02',16,200,'#4a3a1a');
+    v.lookAt('boxes',sx,y+6,stripW+8,92);
+    if(group==='plant')yearStrip(example,sx,y-8,[0,3,4],{gap:64});
+    else for(const [key,dx,size] of i?[['dog',-46,96],['puppy',46,70]]:[['adult',-46,92],['egg',46,46]])v.pic(key,sx+dx,y+6,size);
+    v.text(sx,y+70,group==='plant'?example==='apple'?'예: 사과나무 A-01':'예: 봉선화 B-01 → B-02':i?'예: 개와 강아지':'예: 나비와 알',16,200,'#4a3a1a');
     sorted.forEach((c,n)=>card(sx+stripW/2+20+48+n*100,y+18,c,true));
    });
    return;

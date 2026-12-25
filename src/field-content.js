@@ -15,6 +15,17 @@ export const FIELD_REPLAY_GOALS=[
 
 // "생물 탐정 분류": apply the birth and overwintering rules to new organisms.
 export const CORE_PLANT_CARDS=['rose','bean','sunflower'];
+// Exploring the garden again deals three cards the learner did not sort last time. Every deal keeps both answers
+// in play. The snake stays out: some snakes bear live young, so its box would be wrong for them.
+export function dealCards(last=CORE_PLANT_CARDS,random=Math.random){
+ const mix=list=>list.map(card=>[random(),card]).sort((a,b)=>a[0]-b[0]).map(([,card])=>card);
+ const decks=['plant','animal'].flatMap(group=>{
+  const left=mix(SORT_CARDS.filter(card=>card.group===group&&card.id!=='snake'&&!last.includes(card.id)));
+  const piles=SORT_BINS[group].map(([bin])=>left.filter(card=>card.bin===bin)).sort((a,b)=>b.length-a.length);
+  return piles[1].length&&piles[0].length>1?[[piles[0][0],piles[1][0],piles[0][1]]]:[];
+ });
+ return mix(mix(decks)[0]).map(card=>card.id);
+}
 export const SORT_BINS={animal:[['egg','알을 낳아'],['live','새끼를 낳아']],plant:[['many','여러해살이 · 여러 해 동안 살아'],['once','한해살이 · 한 해 살고 씨앗을 남겨']]};
 export const SORT_CARDS=[
  {id:'frog',group:'animal',name:'개구리',art:'frog',bin:'egg',clue:'올챙이는 어디에서 나올까?',why:'개구리는 물속에 말랑한 알 덩어리를 낳아.'},

@@ -233,7 +233,8 @@ test('chapter restart clears only the active challenge and preserves earned reco
   for (const chapter of [0,1,2,3,4]) {
     act(field,'chapter-restart',{chapter});
     assert.equal(field.active,chapter);assert.equal(fieldReady(field,chapter),false);
-    assert.deepEqual(field.chapters[chapter],initialField().chapters[chapter]);
+    const {deck,...reset}=field.chapters[chapter];assert.equal(deck?.length,chapter===3?3:undefined);
+    assert.deepEqual(reset,initialField().chapters[chapter]);
     assert.equal(fieldCompletedCount(field),5);assert.deepEqual(fieldRecords(field),records);
   }
   assert.deepEqual(field.snapshots[4],book);

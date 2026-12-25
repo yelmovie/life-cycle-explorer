@@ -1,4 +1,4 @@
-import {fieldReady,fieldBookReady,seedReportDone,fieldPhase,towerStep} from './field-model.js';
+import {fieldReady,fieldBookReady,seedReportDone,fieldPhase,towerStep,sortCards} from './field-model.js';
 import {questReady,questInfo} from './field-quests.js';
 import {FIELD_CHAPTERS,FIELD_REPLAY_GOALS} from './field-content.js';
 import {icon} from './ui-icons.js';
@@ -61,7 +61,7 @@ export function roomUI(s,ui){
   if(phase==='tags'){objective='두 식물에 이름표를 달아 첫봄 모습을 기록해 줘.';next='이름표 확인';}
   if(phase==='seasons'){objective='겨울과 다음 봄을 보며 같은 식물이 살아남는지 찾아봐.';next='시간 기록 확인';}
   if(phase==='plant-identity'){objective='이름표 줄을 보고 작년 그 식물인지, 새로 자란 식물인지 골라 줘.';next='작년 식물 확인';}
-  if(phase==='transfer'){objective='식물 카드를 한해살이와 여러해살이로 나눠 봐.';next='분류 확인';}
+  if(phase==='transfer'){objective=sortCards(q)[0].group==='plant'?'식물 카드를 한해살이와 여러해살이로 나눠 봐.':'동물 카드를 알을 낳는 무리와 새끼를 낳는 무리로 나눠 봐.';next='분류 확인';}
  }
  if(c===4){
   if((phase==='tower-note'||phase==='tower-run')&&fieldBookReady(f))controls=action('내 이야기 재생','story-play',{},'play')+action('나의 생명 관찰 노트 인쇄하기','export',{},'camera');
