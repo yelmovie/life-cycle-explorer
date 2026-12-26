@@ -185,7 +185,12 @@ export function createFieldGame(context){
    if(picked?.kind===kind&&Object.entries(data).every(([key,value])=>picked[key]===value))this.markPick(object);
    this.focusTargets.push({x,y,w:Math.max(min,object.displayWidth),h:Math.max(min,object.displayHeight),label,fn:this.guardRoomAction(tap)});return object;
   }
-  markPick(object){this.pickMark?.destroy();const b=object.getBounds();this.pickMark=this.add.graphics().lineStyle(5,0xd39b36,1).strokeRoundedRect(b.x-7,b.y-7,b.width+14,b.height+14,16).setDepth(29);}
+  // getBounds skips a card's drawn paper, which left the outline hidden under the card, so the card's set size counts too.
+  markPick(object){
+   this.pickMark?.destroy();const {x,y,angle,displayWidth:w,displayHeight:h}=object;
+   object.angle=0;const b=P.Geom.Rectangle.Union(object.getBounds(),new P.Geom.Rectangle(x-w/2,y-h/2,w,h));object.angle=angle;
+   this.pickMark=this.add.graphics({x,y}).setAngle(angle).lineStyle(5,0xd39b36,1).strokeRoundedRect(b.x-x-7,b.y-y-7,b.width+14,b.height+14,16).setDepth(29);
+  }
   ensureTouchTargets(){
    const min=this.theme.touch/this.screenScale();
    for(const o of this.children.getChildren?.()||[]){
