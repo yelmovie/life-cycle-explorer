@@ -174,13 +174,14 @@ export function createFieldGame(context){
    const tap=()=>{if(otherCardSelected())context.emit('target',tapTarget);else pick();};
    let targetTap=false;
    object.on('pointerdown',()=>{targetTap=!!otherCardSelected();if(!targetTap)pick();});
-   object.on('pointerup',()=>{if(targetTap){targetTap=false;context.emit('target',tapTarget);}});
+   object.on('pointerup',p=>{if(targetTap){targetTap=false;if(p.wasCanceled)pick();else context.emit('target',tapTarget);}});
    object.on('dragstart',()=>{if(targetTap){targetTap=false;pick();}this.pickMark?.destroy();object.setDepth(30).setScale(object.scale*1.05);});
    object.on('drag',(_,dx,dy)=>object.setPosition(dx,dy));
-   // A finger that slips a little is still pressing the object; it must not answer with whatever lies under it.
-   const slipped=p=>p.getDistance()<=TREMBLE;
-   object.on('drop',(p,zone)=>{if(!slipped(p))context.emit('drop',{kind,...data,target:zone.getData('target')});});
-   object.on('dragend',(p,dx,dy,dropped)=>{if(!dropped||slipped(p))this.tweens.add({targets:object,x,y,duration:reducedMotion(context.s.settings)?1:160,onComplete:()=>{object.setScale(object.scale/1.05);this.markPick(object);}});});
+   // A finger that slips a little is still pressing, and one the system takes away never let go:
+   // neither may answer with whatever lies under it.
+   const notPlaced=p=>p.wasCanceled||p.getDistance()<=TREMBLE;
+   object.on('drop',(p,zone)=>{if(!notPlaced(p))context.emit('drop',{kind,...data,target:zone.getData('target')});});
+   object.on('dragend',(p,dx,dy,dropped)=>{if(!dropped||notPlaced(p))this.tweens.add({targets:object,x,y,duration:reducedMotion(context.s.settings)?1:160,onComplete:()=>{object.setScale(object.scale/1.05);this.markPick(object);}});});
    if(picked?.kind===kind&&Object.entries(data).every(([key,value])=>picked[key]===value))this.markPick(object);
    this.focusTargets.push({x,y,w:Math.max(min,object.displayWidth),h:Math.max(min,object.displayHeight),label,fn:this.guardRoomAction(tap)});return object;
   }

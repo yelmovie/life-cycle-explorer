@@ -125,7 +125,7 @@ export function renderQuestRoom(v,ctx){
  const sprite=(key,x,y,w=160,h=w)=>{v.shadow(x,y+h*.43,w*.55);return v.pic(key,x,y,w,h);};
  const line=(x1,y1,x2,y2)=>v.add.graphics().lineStyle(6,0x4c8963,.9).lineBetween(x1,y1,x2,y2);
  const dragTo=(obj,onDrop)=>{
-  const x=obj.x,y=obj.y;obj.setInteractive({useHandCursor:true});v.input.setDraggable(obj);obj.on('dragstart',()=>obj.setDepth(35));obj.on('drag',(_,dx,dy)=>obj.setPosition(dx,dy));obj.on('drop',(_,zone)=>onDrop(zone.getData('quest-target')));obj.on('dragend',()=>v.tweens.add({targets:obj,x,y,duration:reduced?1:180}));
+  const x=obj.x,y=obj.y;obj.setInteractive({useHandCursor:true});v.input.setDraggable(obj);obj.on('dragstart',()=>obj.setDepth(35));obj.on('drag',(_,dx,dy)=>obj.setPosition(dx,dy));obj.on('drop',(p,zone)=>{if(!p.wasCanceled)onDrop(zone.getData('quest-target'));});obj.on('dragend',()=>v.tweens.add({targets:obj,x,y,duration:reduced?1:180}));
  };
  const destination=(x,y,w,h,value,fn)=>{const z=v.add.zone(x,y,w,h).setRectangleDropZone(w,h).setData('quest-target',value);v.click(x,y,w,h,fn,'발견 연결: '+value);return z;};
  // Translucent backing panel so the busy room art doesn't swallow the quest pictures.
