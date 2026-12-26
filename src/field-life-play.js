@@ -2,7 +2,7 @@
 import {reducedMotion} from './game-motion.js';
 import {FORM_NAMES} from './field-content.js';
 export const LEAVES=3;
-const TREMBLE=16;
+export const TREMBLE=16;
 const TURN={egg:270,larva:270,pupa:450},NEXT={egg:'larva',larva:'pupa',pupa:'adult'};
 export const freshLife=()=>({form:'egg',fed:0,wound:0});
 // Degrees wound so far. A turn either way counts, and crossing the ±180° seam is not a jump.

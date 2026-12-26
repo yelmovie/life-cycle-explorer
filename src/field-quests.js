@@ -200,16 +200,16 @@ export function renderQuestRoom(v,ctx){
   DISCOVERY_TYPES.forEach((type,i)=>{
    const choices=records.filter(r=>r.fieldEvidence?.type===type),chosen=e.stamps?.[type],index=(ctx.ui.questRecordPage?.[type]||0)%Math.max(1,choices.length),r=choices[index],x=340+i*300;
    // Each card holds its photo, title and both buttons, so the three columns line up.
-   panel(x,435,270,370);label(x,252,kinds[type],24,240);
+   panel(x,457,270,386);label(x,282,kinds[type],24,240);
    if(r){
-    const holder=v.add.graphics().fillStyle(0xeef0dc,.9).fillRoundedRect(x-122.5,350-72.5,245,145,14),stamped=chosen===r.id,fresh=stamped&&ctx.ui.questStamped===type;
+    const holder=v.add.graphics().fillStyle(0xeef0dc,.9).fillRoundedRect(x-122.5,380-72.5,245,145,14),stamped=chosen===r.id,fresh=stamped&&ctx.ui.questStamped===type;
     // The seal sits above the photo so it lands on top once the image has loaded.
-    const seal=stamped?discoverySeal(v,x+72,392):null;
-    ctx.recordImage(r,ctx.s,true).then(url=>{if(v.renderToken!==token||!v.sys.isActive())return;const image=new Image();image.onload=()=>{if(v.renderToken!==token)return;const key=`quest-${token}-${type}`;v.textures.addImage(key,image);v.recordTextures.push(key);v.pic(key,x,350,245,145);holder.destroy();seal?.setDepth(12);};image.src=url;}).catch(()=>ctx.emit('feedback','기록 사진을 다시 불러오려면 이 구역을 다시 열어 줘.'));
+    const seal=stamped?discoverySeal(v,x+72,422):null;
+    ctx.recordImage(r,ctx.s,true).then(url=>{if(v.renderToken!==token||!v.sys.isActive())return;const image=new Image();image.onload=()=>{if(v.renderToken!==token)return;const key=`quest-${token}-${type}`;v.textures.addImage(key,image);v.recordTextures.push(key);v.pic(key,x,380,245,145);holder.destroy();seal?.setDepth(12);};image.src=url;}).catch(()=>ctx.emit('feedback','기록 사진을 다시 불러오려면 이 구역을 다시 열어 줘.'));
     if(fresh){ctx.ui.questStamped=null;if(!reduced)stampDown(v,seal);}
-    label(x,450,r.title,21,240);
-    button(x,505,230,stamped?'도장 꾹!':chosen?'이 기록으로 바꾸기':'이 기록에 도장',()=>{ctx.ui.questStamped=type;send({kind:'stamp',recordId:r.id});},stamped);
-    if(choices.length>1)button(x,572,230,'다른 내 기록 보기',()=>{ctx.ui.questRecordPage||={};ctx.ui.questRecordPage[type]=(index+1)%choices.length;v.refresh();});
+    label(x,480,r.title,21,240);
+    button(x,535,230,stamped?'도장 꾹!':chosen?'이 기록으로 바꾸기':'이 기록에 도장',()=>{ctx.ui.questStamped=type;send({kind:'stamp',recordId:r.id});},stamped);
+    if(choices.length>1)button(x,602,230,'다른 내 기록 보기',()=>{ctx.ui.questRecordPage||={};ctx.ui.questRecordPage[type]=(index+1)%choices.length;v.refresh();});
    }
   });return;
  }

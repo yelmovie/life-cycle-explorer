@@ -7,6 +7,7 @@ import {renderFieldRoom,fieldRoomAssets} from './field-room-scenes.js';
 import {towerBackdrop} from './field-story-scenes.js';
 import {lightRestoredLandmarks} from './field-world-effects.js';
 import {renderLifeClock} from './field-clock.js';
+import {TREMBLE} from './field-life-play.js';
 import {COMPANION_ART} from './field-companion.js';
 
 const W=1280,H=800;
@@ -176,8 +177,10 @@ export function createFieldGame(context){
    object.on('pointerup',()=>{if(targetTap){targetTap=false;context.emit('target',tapTarget);}});
    object.on('dragstart',()=>{if(targetTap){targetTap=false;pick();}this.pickMark?.destroy();object.setDepth(30).setScale(object.scale*1.05);});
    object.on('drag',(_,dx,dy)=>object.setPosition(dx,dy));
-   object.on('drop',(_,zone)=>context.emit('drop',{kind,...data,target:zone.getData('target')}));
-   object.on('dragend',(_,dx,dy,dropped)=>{if(!dropped)this.tweens.add({targets:object,x,y,duration:reducedMotion(context.s.settings)?1:160,onComplete:()=>{object.setScale(object.scale/1.05);this.markPick(object);}});});
+   // A finger that slips a little is still pressing the object; it must not answer with whatever lies under it.
+   const slipped=p=>p.getDistance()<=TREMBLE;
+   object.on('drop',(p,zone)=>{if(!slipped(p))context.emit('drop',{kind,...data,target:zone.getData('target')});});
+   object.on('dragend',(p,dx,dy,dropped)=>{if(!dropped||slipped(p))this.tweens.add({targets:object,x,y,duration:reducedMotion(context.s.settings)?1:160,onComplete:()=>{object.setScale(object.scale/1.05);this.markPick(object);}});});
    if(picked?.kind===kind&&Object.entries(data).every(([key,value])=>picked[key]===value))this.markPick(object);
    this.focusTargets.push({x,y,w:Math.max(min,object.displayWidth),h:Math.max(min,object.displayHeight),label,fn:this.guardRoomAction(tap)});return object;
   }
@@ -336,7 +339,7 @@ export function createFieldGame(context){
     if(pinch&&fingers.size>=2){const m=mid();zoomAt(pinch.zoom*m.d/Math.max(8,pinch.d),m,pinch.point);return;}
     if(!drag||drag.id!==p.id||context.ui.mapOverview)return;
     const dx=p.x-drag.x,dy=p.y-drag.y;
-    if(!drag.moved&&Math.hypot(dx,dy)<8)return;
+    if(!drag.moved&&Math.hypot(dx,dy)<=TREMBLE)return;
     const cam=this.cameras.main;
     if(!drag.moved){if(this.walking)this.cancelTravel();drag.moved=true;context.ui.mapHand=true;cam.stopFollow();context.emit('map-pan-start');this.mapCursor('grabbing');}
     cam.setScroll(drag.sx-dx/cam.zoom,drag.sy-dy/cam.zoom);
@@ -344,9 +347,9 @@ export function createFieldGame(context){
    const release=(p,tap=false)=>{
     if(p)fingers.delete(p.id);else fingers.clear();if(fingers.size<2)pinch=null;
     if(!drag||(p&&p.id!==drag.id))return;
-    const walk=tap&&!drag.moved&&!context.ui.mapHand&&!context.modalOpen();
+    const walk=tap&&!drag.moved&&!context.ui.mapHand&&!context.modalOpen(),pressed=drag;
     drag=null;this.mapCursor(context.ui.mapHand?'grab':'');
-    if(walk){const point=this.pointerWorld(p);if(point.x>=0&&point.x<=W&&point.y>=0&&point.y<=H)this.walkTo(nearest([point.x/W,point.y/H]),null);}
+    if(walk){const point=this.pointerWorld(pressed);if(point.x>=0&&point.x<=W&&point.y>=0&&point.y<=H)this.walkTo(nearest([point.x/W,point.y/H]),null);}
    };
    stage.addEventListener('pointerup',e=>release(pointer(e),true),opts);
    stage.addEventListener('pointercancel',e=>release(pointer(e)),opts);
