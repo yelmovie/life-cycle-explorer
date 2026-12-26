@@ -207,7 +207,8 @@ export function createFieldGame(context){
    this.add.graphics().lineStyle(6*k,0xd39b36).strokeRoundedRect(x-w/2-4,y-h/2-4,w+8,h+8,16).setDepth(44);
    const lens=this.add.graphics({x:bx,y:by}).fillStyle(0xd39b36).fillCircle(0,0,26*k).lineStyle(5*k,0xfffbed).strokeCircle(-4*k,-4*k,10*k).lineBetween(3*k,3*k,14*k,14*k).setDepth(45);
    if(!reducedMotion(context.s.settings))this.tweens.add({targets:lens,scale:1.18,duration:600,yoyo:true,repeat:-1});
-   this.click(x,y,w,h,()=>context.emit('look-again'),'돋보기가 붙은 그림 다시 보기').setDepth(46);
+   // No depth of its own: a scene marks its picture before it lays the answers, so an answer that touches the picture wins the press.
+   this.click(x,y,w,h,()=>context.emit('look-again'),'돋보기가 붙은 그림 다시 보기');
   }
   showDropTargets(){this.showHint(/./,this.children.getChildren().filter(o=>o.getData?.('target')).map(o=>({x:o.x,y:o.y,w:o.width,h:o.height,label:'놓을 자리'})));}
   retryAssets(){if(this.loading)return;this.failed.clear();this.assetAttempts.clear();this.assetFailure=null;this.refresh();}

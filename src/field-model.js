@@ -461,7 +461,7 @@ function comparisonAction(field,data,type,p,done,fail) {
     const card = SORT_CARDS.find(c => c.id === p.card);
     if (!card) return fail('분류할 생물 카드를 골라 줘.');
     if (!Object.keys(data.transfers).length) data.sortMisses??=0;
-    if (p.bin !== card.bin) {if (data.sortMisses!==undefined) data.sortMisses+=1; return fail(`${card.clue} 상자 속 ${card.group === 'plant' ? '이름표 줄' : '그림'}과 견줘 봐.`,'box-'+p.bin);}
+    if (p.bin !== card.bin) {if (data.sortMisses!==undefined) data.sortMisses+=1; return fail(`${card.clue} 크게 나온 ${card.group === 'plant' ? '이름표 줄' : '그림'}과 견줘 봐.`,'box-'+p.bin);}
     data.transfers[card.id] = card.bin; return done(`맞아! ${card.why}${keepBetterSort(field,data)}`);
   }
   return fail('생명의 시간을 비교할 활동을 다시 골라 줘.');

@@ -49,3 +49,17 @@ test('a wrong care tool and a wrong tower photo send the learner to the one thin
   assert.equal(r.ok,false);assert.equal(r.look,'photo-'+id);assert.equal(r.message,'네가 고른 사진을 다시 봐. '+check);assert.doesNotMatch(r.message,/찾아/);
  }
 });
+
+test('the picture to look at again never lies on an answer box, so pressing the box again is not looking',()=>{
+ const room=src('field-room-scenes'),sort=room.slice(room.indexOf("if(phase==='transfer')")),nums=re=>sort.match(re).slice(1).map(Number);
+ const [y,boxH]=nums(/y=(\d+),w=440,h=(\d+)/),[right,left,by]=nums(/bx=i\?(\d+):(\d+),by=(\d+)/),sizes=nums(/\[(\d+),(\d+),1,8\]:\[(\d+),(\d+),/);
+ assert.match(sort,/lookAt\('box-'\+bin,bx,by,w,h\)/);
+ for(const [w,h] of [sizes.slice(0,2),sizes.slice(2)]){
+  assert.ok(by+h/2<y-boxH/2-20,'다시 볼 그림이 상자나 상자 이름에 닿아');
+  // Three cards wait in the middle, 494 wide; a 4:3 tablet shows 65 to 1247.
+  assert.ok(left+w/2<640-247&&right-w/2>640+247,'다시 볼 그림이 카드에 닿아');assert.ok(left-w/2-4>65&&right+w/2+36<1247,'다시 볼 그림이 화면 밖으로 나가');
+ }
+ // Equal depth: whatever is laid later wins, so the lens zone may not be lifted above the answers.
+ assert.match(src('field-scenes'),/'돋보기가 붙은 그림 다시 보기'\);/);
+ assert.ok(room.indexOf("lookAt('birth-line'")<room.indexOf("'baby',(i?"));
+});

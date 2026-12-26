@@ -80,7 +80,8 @@ export function renderFieldRoom(v,ctx){
      const box=(cx,key)=>[v.add.graphics().fillStyle(0xfffbed,.96).fillRoundedRect(cx-29,y-29,58,58,10).lineStyle(2,0xb9a676).strokeRoundedRect(cx-29,y-29,58,58,10),v.pic(key,cx,y,key==='egg'?26:50)];
      line.forEach((key,n)=>box(xs[n],key));chip(xs[0],tag(name,1));chip(xs[last-1],tag(name,1));
      child.push(...box(xs[last],baby),...chip(xs[last],tagged?tag(name,2):ctx.ui.lock?tag(name,1):'?',tagged));
-     if(!tagged)target(x+98,380,170,170,'baby',(i?'강아지':'새 알')+'에게 이름표 달기');if(i)v.lookAt('birth-line',(xs[0]+xs[last])/2,532,xs[last]-xs[0]+66,104);
+     if(i)v.lookAt('birth-line',(xs[0]+xs[last])/2,532,xs[last]-xs[0]+66,104);
+     if(!tagged)target(x+98,380,170,170,'baby',(i?'강아지':'새 알')+'에게 이름표 달기');
      draw(still?1:0);
      if(!still){child.forEach(o=>o.setAlpha(0));const t={v:0};v.tweens.add({targets:t,v:1,duration:1500,delay:400,ease:'Sine.easeInOut',onUpdate:()=>draw(t.v),onComplete:()=>v.tweens.add({targets:child,alpha:1,duration:450})});}
     }
@@ -160,11 +161,18 @@ export function renderFieldRoom(v,ctx){
     const example=bin==='many'?'apple':'balsam',sorted=cards.filter(c=>q.transfers[c.id]===bin);
     // Centre the example strip and any sorted cards together inside the box.
     const stripW=188,total=stripW+(sorted.length?20+sorted.length*100-4:0),sx=x-total/2+stripW/2;
-    // Only the box that was chosen is looked at again: a lens in the other one would sit under the very next guess.
-    v.lookAt('box-'+bin,sx,y+6,stripW+8,92);
-    if(group==='plant')yearStrip(example,sx,y-8,[0,3,4],{gap:64,endsOnly:v.screenScale()<.7});
-    else for(const [key,dx,size] of i?[['dog',-46,96],['puppy',46,70]]:[['adult',-46,92],['egg',46,46]])v.pic(key,sx+dx,y+6,size);
-    if(v.screenScale()>=.7)v.text(sx,y+70,group==='plant'?example==='apple'?'예: 사과나무':'예: 봉선화':i?'예: 개와 강아지':'예: 나비와 알',18/Math.min(1,v.screenScale()),230,'#4a3a1a');
+    const strip=(cx,cy)=>{
+     if(group==='plant')yearStrip(example,cx,cy-8,[0,3,4],{gap:64,endsOnly:v.screenScale()<.7});
+     else for(const [key,dx,size] of i?[['dog',-46,96],['puppy',46,70]]:[['adult',-46,92],['egg',46,46]])v.pic(key,cx+dx,cy+6,size);
+     if(v.screenScale()>=.7)v.text(cx,cy+70,group==='plant'?example==='apple'?'예: 사과나무':'예: 봉선화':i?'예: 개와 강아지':'예: 나비와 알',18/Math.min(1,v.screenScale()),230,'#4a3a1a');
+    };
+    strip(sx,y);
+    // The whole box is an answer, so the strip to look at again comes up large beside the cards, away from both boxes.
+    if(ctx.ui.lock?.look==='box-'+bin){
+     const bx=i?1066:214,by=345,[w,h,k,up]=v.screenScale()<.7?[240,120,1,8]:[276,180,1.3,23];v.paper(bx,by,w,h);const from=v.children.length;strip(bx,by-up);
+     v.add.container(bx*(1-k),by*(1-k),v.children.getChildren().slice(from)).setScale(k);
+     v.lookAt('box-'+bin,bx,by,w,h);
+    }
     sorted.forEach((c,n)=>card(sx+stripW/2+20+48+n*100,y+18,c,true));
    });
    return;
